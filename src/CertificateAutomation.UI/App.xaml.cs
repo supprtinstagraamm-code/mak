@@ -105,6 +105,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<ProjectComparisonViewModel>();
         services.AddSingleton<ActivityLogViewModel>();
         services.AddSingleton<DataQualityViewModel>();
+        services.AddSingleton<OnboardingViewModel>();
 
         services.AddSingleton<ShellWindow>();
 

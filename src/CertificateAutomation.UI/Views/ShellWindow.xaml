@@ -9,7 +9,14 @@
         WindowStartupLocation="CenterScreen"
         FlowDirection="RightToLeft"
         FontFamily="{DynamicResource AppFont}"
+        Icon="pack://application:,,,/Assets/app.png"
         Background="{DynamicResource WindowBackground}">
+
+    <!-- نوار عنوان سفارشی: دکمه‌های پنجره سمت راست؛ کل نوار بالا قابل کشیدن است -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="84" ResizeBorderThickness="6" GlassFrameThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
 
     <Window.Resources>
         <!-- نگاشت ViewModel به View؛ ناوبری فقط با تعویض CurrentPage انجام می‌شود -->
@@ -18,6 +25,9 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:EmployeesViewModel}">
             <views:EmployeesView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:OnboardingViewModel}">
+            <views:OnboardingView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:IssueLetterViewModel}">
             <views:IssueLetterView />
@@ -51,42 +61,145 @@
         </DataTemplate>
     </Window.Resources>
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="230" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="84" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <!-- نوار کناری (به‌دلیل RTL سمت راست قرار می‌گیرد) -->
-        <Border Grid.Column="0" Background="{DynamicResource SidebarBackground}">
-            <DockPanel LastChildFill="True">
+        <!-- ================= نوار بالای برنامه ================= -->
+        <Border Grid.Row="0" Background="{DynamicResource SidebarBackground}">
+            <Grid>
+                <!-- پرده‌ٔ رنگی ملایم برای عمق -->
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#00FFFFFF" Offset="0" />
+                            <GradientStop Color="#330E7C86" Offset="1" />
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Border VerticalAlignment="Bottom" Height="3" Background="{DynamicResource AccentBrush}" Opacity="0.85" />
 
-                <!-- سربرگ شرکت با لوگو -->
-                <StackPanel DockPanel.Dock="Top" Margin="16,20,16,16">
-                    <!-- لوگو: فقط وقتی مدیر عکسی تنظیم کرده باشد نمایش داده می‌شود.
-                         در یک کادر با ارتفاع ثابت و تمیز می‌نشیند. -->
-                    <Border Height="72" Margin="0,0,0,12" HorizontalAlignment="Center"
+                <Grid Margin="0,0,0,3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />   <!-- دکمه‌های پنجره (راست) -->
+                        <ColumnDefinition Width="Auto" />   <!-- هویت برنامه -->
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />   <!-- ابزارها (چپ) -->
+                    </Grid.ColumnDefinitions>
+
+                    <!-- دکمه‌های کوچک‌کردن / بزرگ‌کردن / بستن: چپ‌به‌راست تا «بستن» دقیقاً گوشهٔ راست باشد -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" FlowDirection="LeftToRight"
+                                VerticalAlignment="Top" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Style="{StaticResource CaptionButton}" Click="MinimizeButton_Click" ToolTip="کوچک‌کردن">
+                            <Path Data="M0,5 H10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3" Width="10" Height="10" />
+                        </Button>
+                        <Button Style="{StaticResource CaptionButton}" Click="MaximizeButton_Click" ToolTip="بزرگ‌کردن / بازگردانی">
+                            <Grid Width="10" Height="10">
+                                <Path x:Name="MaxIcon" Data="M0.5,0.5 H9.5 V9.5 H0.5 Z"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.2" />
+                                <Path x:Name="RestoreIcon" Visibility="Collapsed"
+                                      Data="M2.5,2.5 V0.5 H9.5 V7.5 H7.5 M0.5,2.5 H7.5 V9.5 H0.5 Z"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.2" />
+                            </Grid>
+                        </Button>
+                        <Button Style="{StaticResource CaptionCloseButton}" Click="CloseButton_Click"
+                                ToolTip="بستن (برنامه در سینی سیستم باقی می‌ماند)">
+                            <Path Data="M0,0 L10,10 M10,0 L0,10"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3" Width="10" Height="10" />
+                        </Button>
+                    </StackPanel>
+
+                    <!-- هویت برنامه: آیکون قلهٔ کوه + نام شرکت -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                Margin="18,6,0,0">
+                        <Border Width="52" Height="52" CornerRadius="14" Background="#1AFFFFFF" Padding="3">
+                            <Image Source="pack://application:,,,/Assets/app.png" Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
+                            <TextBlock Text="{Binding CompanyName}" Foreground="White"
+                                       FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                                       MaxWidth="360" />
+                            <TextBlock Text="سامانه اتوماسیون صدور گواهی" Foreground="#A9BDD3"
+                                       FontSize="12" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- ابزارهای سمت چپ: تاریخ، کاربر، تم، خروج -->
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
+                                Margin="0,6,22,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Border Background="#1AFFFFFF" CornerRadius="18" Padding="14,7" Margin="0,0,10,0"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="امروز" Foreground="#A9BDD3" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TodayText}" Foreground="White" FontSize="13"
+                                           FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#1AFFFFFF" CornerRadius="18" Padding="14,7" Margin="0,0,10,0"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconEmployees}" Width="16" Height="16" Stretch="Uniform"
+                                      Fill="#A9BDD3" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding CurrentUserName}" Foreground="White" FontSize="13"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+
+                        <Button Style="{StaticResource HeaderIconButton}" Command="{Binding ToggleThemeCommand}"
+                                ToolTip="تغییر پوستهٔ روشن / تیره" Margin="0,0,10,0">
+                            <Path Data="{StaticResource IconTheme}" Width="18" Height="18" Stretch="Uniform"
+                                  Fill="White" />
+                        </Button>
+
+                        <Button Style="{StaticResource HeaderExitButton}" Command="{Binding ExitCommand}"
+                                ToolTip="خروج کامل از برنامه">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconPower}" Width="16" Height="16" Stretch="Uniform"
+                                      Fill="White" VerticalAlignment="Center" />
+                                <TextBlock Text="خروج" Margin="8,0,0,0" FontSize="13" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- ================= بدنه: نوار کناری + محتوا ================= -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- نوار کناری (به‌دلیل RTL سمت راست قرار می‌گیرد) -->
+            <Border Grid.Column="0" Background="{DynamicResource SidebarBackground}">
+                <DockPanel LastChildFill="True">
+
+                    <!-- لوگوی شرکت (فقط وقتی مدیر عکسی تنظیم کرده باشد) -->
+                    <Border DockPanel.Dock="Top" Height="72" Margin="16,16,16,6" HorizontalAlignment="Center"
                             Visibility="{Binding HasLogo, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}">
                         <Image Source="{Binding LogoImage}" Stretch="Uniform"
                                MaxHeight="72" MaxWidth="180"
                                RenderOptions.BitmapScalingMode="HighQuality" />
                     </Border>
-                    <TextBlock Text="{Binding CompanyName}" Foreground="White"
-                               FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                               HorizontalAlignment="Center" TextAlignment="Center" />
-                    <TextBlock Text="اتوماسیون صدور گواهی" Foreground="#9DB3CC"
-                               FontSize="11" Margin="0,4,0,0"
-                               HorizontalAlignment="Center" />
-                </StackPanel>
 
-                <!-- پایین نوار: شمارهٔ نسخه (تعویض تم و خروج به نوار بالا منتقل شدند) -->
-                <StackPanel DockPanel.Dock="Bottom" Margin="16,0,16,16">
-                    <TextBlock Text="{Binding AppVersion}" Foreground="#7E92A8"
-                               FontSize="11" Margin="4,10,0,0" />
-                </StackPanel>
+                    <!-- پایین نوار: شمارهٔ نسخه -->
+                    <StackPanel DockPanel.Dock="Bottom" Margin="16,0,16,16">
+                        <TextBlock Text="{Binding AppVersion}" Foreground="#7E92A8"
+                                   FontSize="11" Margin="4,10,0,0" />
+                    </StackPanel>
 
-                <!-- منوی اصلی -->
-                <StackPanel Margin="0,4,0,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                        <StackPanel Margin="0,4,0,0">
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" IsChecked="True"
                                  Command="{Binding NavigateCommand}" CommandParameter="dashboard">
                         <StackPanel Orientation="Horizontal">
@@ -120,6 +233,15 @@
                             <Path Data="{StaticResource IconEmployees}" Width="18" Height="18" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                             <TextBlock Text="کارکنان" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
+                                 Command="{Binding NavigateCommand}" CommandParameter="onboarding">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconOnboard}" Width="18" Height="18" Stretch="Uniform"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            <TextBlock Text="پذیرش نیروی جدید" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
@@ -203,62 +325,14 @@
                             <TextBlock Text="تنظیمات" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
-        <!-- ناحیه محتوا -->
-        <DockPanel Grid.Column="1">
-
-            <!-- نوار بالای برنامه: لوگو، نام شرکت، کاربر، تم و خروج -->
-            <Border DockPanel.Dock="Top" Height="72"
-                    Background="{DynamicResource CardBackground}"
-                    BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1">
-                <Grid Margin="24,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <!-- لوگو + نام شرکت -->
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Width="44" Height="44" Margin="0,0,12,0"
-                                Visibility="{Binding HasLogo, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}">
-                            <Image Source="{Binding LogoImage}" Stretch="Uniform"
-                                   RenderOptions.BitmapScalingMode="HighQuality" />
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding CompanyName}" FontSize="15" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextPrimary}" />
-                            <TextBlock Text="سامانه اتوماسیون صدور گواهی" FontSize="11"
-                                       Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" />
                         </StackPanel>
-                    </StackPanel>
-
-                    <!-- عنوان صفحهٔ جاری در وسط -->
-                    <TextBlock Grid.Column="1" Text="{Binding CurrentPage.Title}"
-                               FontSize="14" FontWeight="SemiBold" Opacity="0.55"
-                               Foreground="{DynamicResource TextPrimary}"
-                               VerticalAlignment="Center" HorizontalAlignment="Center" />
-
-                    <!-- عملیات سمت چپ -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding CurrentUserName}" FontSize="12"
-                                   Foreground="{DynamicResource TextSecondary}"
-                                   VerticalAlignment="Center" Margin="0,0,14,0" />
-                        <Button Content="تغییر روشن / تیره" Style="{StaticResource GhostButton}"
-                                Padding="12,6" FontSize="12" Margin="0,0,8,0"
-                                Command="{Binding ToggleThemeCommand}" />
-                        <Button Content="خروج" Style="{StaticResource GhostButton}"
-                                Padding="14,6" FontSize="12"
-                                Foreground="{DynamicResource DangerBrush}"
-                                Command="{Binding ExitCommand}" />
-                    </StackPanel>
-                </Grid>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
 
-            <!-- محتوای صفحه -->
+            <!-- ناحیه محتوا -->
+            <DockPanel Grid.Column="1">
+                <!-- محتوای صفحه -->
             <DockPanel Margin="24,18,24,20">
                 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
                     <TextBlock Text="{Binding CurrentPage.Title}" Style="{StaticResource TextTitle}" />
@@ -267,6 +341,7 @@
 
                 <ContentControl Content="{Binding CurrentPage}" />
             </DockPanel>
-        </DockPanel>
+            </DockPanel>
+        </Grid>
     </Grid>
 </Window>

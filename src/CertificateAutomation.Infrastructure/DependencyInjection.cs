@@ -54,6 +54,9 @@ public static class DependencyInjection
         services.AddTransient<IReminderService, Services.ReminderService>();
         services.AddTransient<IReportExportService, Reports.ReportExportService>();
 
+        services.AddTransient<IOnboardingRepository, Repositories.OnboardingRepository>();
+        services.AddTransient<IOnboardingService, Services.OnboardingService>();
+
         return services;
     }
 }

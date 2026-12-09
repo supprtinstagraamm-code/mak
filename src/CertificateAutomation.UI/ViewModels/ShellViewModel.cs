@@ -29,6 +29,7 @@ public partial class ShellViewModel : ObservableObject
     private readonly ProjectComparisonViewModel _projectComparison;
     private readonly ActivityLogViewModel _activityLog;
     private readonly DataQualityViewModel _dataQuality;
+    private readonly OnboardingViewModel _onboarding;
 
     public ShellViewModel(
         ThemeManager theme,
@@ -46,7 +47,8 @@ public partial class ShellViewModel : ObservableObject
         AdvancedSearchViewModel advancedSearch,
         ProjectComparisonViewModel projectComparison,
         ActivityLogViewModel activityLog,
-        DataQualityViewModel dataQuality)
+        DataQualityViewModel dataQuality,
+        OnboardingViewModel onboarding)
     {
         _theme = theme;
         _settings = settings;
@@ -64,6 +66,7 @@ public partial class ShellViewModel : ObservableObject
         _projectComparison = projectComparison;
         _activityLog = activityLog;
         _dataQuality = dataQuality;
+        _onboarding = onboarding;
 
         // وقتی مدیر تنظیمات (از جمله لوگو) را ذخیره کرد، نوار کناری فوری به‌روز شود.
         _settingsPage.OnSettingsSaved = RefreshHeader;
@@ -80,7 +83,11 @@ public partial class ShellViewModel : ObservableObject
 
     public string CompanyName => _settings.Get(SettingKeys.CompanyName, "شرکت شما");
 
-    public string AppVersion => "نسخه ۱٫۰٫۰";
+    public string AppVersion => "نسخه ۱٫۱٫۰";
+
+    /// <summary>تاریخ شمسی امروز برای نمایش در نوار بالا.</summary>
+    public string TodayText => CertificateAutomation.Domain.Common.PersianDate.ToPersianDigits(
+        CertificateAutomation.Domain.Common.PersianDate.Today());
 
     /// <summary>تصویر لوگو برای نمایش در بالای نوار کناری.</summary>
     [ObservableProperty] private System.Windows.Media.ImageSource? _logoImage;
@@ -172,6 +179,7 @@ public partial class ShellViewModel : ObservableObject
             "projectcomparison" => _projectComparison,
             "activitylog" => _activityLog,
             "dataquality" => _dataQuality,
+            "onboarding" => _onboarding,
             "settings" => _settingsPage,
             _ => _dashboard
         };

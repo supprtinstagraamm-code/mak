@@ -12,7 +12,7 @@ namespace CertificateAutomation.Infrastructure.Data;
 public class DbInitializer
 {
     /// <summary>نسخه فعلی اسکیما. با هر تغییر ساختار، یک واحد افزایش می‌یابد.</summary>
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     private readonly ISqliteConnectionFactory _factory;
     private readonly IPasswordHasher _hasher;
@@ -111,11 +111,29 @@ CREATE TABLE IF NOT EXISTS ReminderNotifications (
             // یا از خود برنامه، بدون کارمند/قالب ثبت می‌شوند. فقط برای رزرو/مستندسازی شماره.
             db.Execute("ALTER TABLE Letters ADD COLUMN IsManualEntry INTEGER NOT NULL DEFAULT 0;");
         }
+
+        if (fromVersion < 4)
+        {
+            // بخش «پذیرش نیروی جدید»: گروه‌ها، کتابخانهٔ فایل‌ها، پیوند فایل‌ها به گروه‌ها و سوابق پذیرش.
+            db.Execute(OnboardingSchemaSql);
+            SeedOnboardingGroups(db);
+        }
+    }
+
+    /// <summary>گروه‌های پیش‌فرض پذیرش؛ فقط اگر هیچ گروهی وجود نداشته باشد.</summary>
+    private static void SeedOnboardingGroups(IDbConnection db)
+    {
+        var count = db.ExecuteScalar<long>("SELECT COUNT(*) FROM OnboardingGroups;");
+        if (count > 0) return;
+
+        db.Execute("INSERT INTO OnboardingGroups (Name, SortOrder, IsActive) VALUES ('نیروی قراردادی', 1, 1);");
+        db.Execute("INSERT INTO OnboardingGroups (Name, SortOrder, IsActive) VALUES ('کارشناس وظیفه', 2, 1);");
     }
 
     private static void CreateSchema(IDbConnection db)
     {
         db.Execute(SchemaSql);
+        db.Execute(OnboardingSchemaSql);
     }
 
     private void SeedData(IDbConnection db)
@@ -186,7 +204,54 @@ VALUES (@Header, @Key, @Display, @Core, @Sort);",
 INSERT INTO NumberSequences (JalaliYear, LastSerial, Format, UpdatedAt)
 VALUES (@year, 0, '{year}/{serial:00000}', @now);",
             new { year = PersianDate.CurrentYear, now = DateTime.UtcNow.ToString("o") });
+
+        SeedOnboardingGroups(db);
     }
+
+    /// <summary>جدول‌های بخش «پذیرش نیروی جدید» (هم برای نصب تازه و هم برای ارتقا).</summary>
+    private const string OnboardingSchemaSql = @"
+CREATE TABLE IF NOT EXISTS OnboardingGroups (
+    Id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name      TEXT NOT NULL,
+    SortOrder INTEGER NOT NULL DEFAULT 0,
+    IsActive  INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS OnboardingFiles (
+    Id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    Title            TEXT NOT NULL,
+    StoredFileName   TEXT NOT NULL,
+    OriginalFileName TEXT NOT NULL,
+    Extension        TEXT NOT NULL,
+    Kind             INTEGER NOT NULL DEFAULT 0,
+    Paper            INTEGER NOT NULL DEFAULT 0,
+    Copies           INTEGER NOT NULL DEFAULT 1,
+    IsActive         INTEGER NOT NULL DEFAULT 1,
+    PlaceholdersText TEXT,
+    CreatedAt        TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS OnboardingGroupFiles (
+    GroupId INTEGER NOT NULL REFERENCES OnboardingGroups(Id) ON DELETE CASCADE,
+    FileId  INTEGER NOT NULL REFERENCES OnboardingFiles(Id)  ON DELETE CASCADE,
+    PRIMARY KEY (GroupId, FileId)
+);
+
+CREATE TABLE IF NOT EXISTS OnboardingRecords (
+    Id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    GroupId      INTEGER,
+    GroupName    TEXT NOT NULL,
+    FullName     TEXT NOT NULL,
+    NationalId   TEXT,
+    FieldsJson   TEXT NOT NULL,
+    FilesJson    TEXT NOT NULL,
+    OutputFolder TEXT,
+    FileCount    INTEGER NOT NULL DEFAULT 0,
+    CreatedAt    TEXT NOT NULL,
+    CreatedBy    TEXT
+);
+CREATE INDEX IF NOT EXISTS IX_OnbRec_Date ON OnboardingRecords(CreatedAt);
+";
 
     /// <summary>اسکریپت کامل ساخت اسکیما.</summary>
     private const string SchemaSql = @"

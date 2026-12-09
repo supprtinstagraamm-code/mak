@@ -61,6 +61,10 @@ public class ZipBackupManager : IBackupService
                 if (Directory.Exists(templatesFolder))
                     CopyDirectory(templatesFolder, Path.Combine(tempDir, "Templates"));
 
+                // ۳.۵) کتابخانهٔ فایل‌های «پذیرش نیروی جدید»
+                if (Directory.Exists(AppPaths.OnboardingFilesFolder))
+                    CopyDirectory(AppPaths.OnboardingFilesFolder, Path.Combine(tempDir, "OnboardingFiles"));
+
                 // ۴) لوگو
                 var logoPath = _settings.Get(SettingKeys.LogoPath);
                 if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
@@ -138,6 +142,14 @@ public class ZipBackupManager : IBackupService
                     var destTemplates = _settings.Get(SettingKeys.TemplatesFolder, AppPaths.DefaultTemplatesFolder);
                     Directory.CreateDirectory(destTemplates);
                     CopyDirectory(srcTemplates, destTemplates);
+                }
+
+                // ۲.۵) بازگردانی کتابخانهٔ فایل‌های پذیرش نیروی جدید
+                var srcOnboarding = Path.Combine(extractDir, "OnboardingFiles");
+                if (Directory.Exists(srcOnboarding))
+                {
+                    Directory.CreateDirectory(AppPaths.OnboardingFilesFolder);
+                    CopyDirectory(srcOnboarding, AppPaths.OnboardingFilesFolder);
                 }
 
                 _logger.Info($"بازیابی از نسخهٔ پشتیبان انجام شد: {zipPath}");

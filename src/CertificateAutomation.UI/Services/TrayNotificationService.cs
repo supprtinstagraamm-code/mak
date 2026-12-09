@@ -51,11 +51,32 @@ public class TrayNotificationService : IDisposable
         }
     }
 
+    /// <summary>آیکون قلهٔ کوه از منابع برنامه؛ در صورت هر مشکلی به آیکون پیش‌فرض برمی‌گردد.</summary>
+    private static System.Drawing.Icon LoadAppIcon()
+    {
+        try
+        {
+            var info = System.Windows.Application.GetResourceStream(
+                new Uri("pack://application:,,,/Assets/app.ico", UriKind.Absolute));
+            if (info?.Stream is not null)
+            {
+                using var stream = info.Stream;
+                return new System.Drawing.Icon(stream);
+            }
+        }
+        catch
+        {
+            // آیکون فقط ظاهری است؛ خطا نباید مانع اجرا شود.
+        }
+
+        return System.Drawing.SystemIcons.Application;
+    }
+
     private void SetupIcon()
     {
         _icon = new System.Windows.Forms.NotifyIcon
         {
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = LoadAppIcon(),
             Text = "سامانه اتوماسیون صدور گواهی",
             Visible = true
         };

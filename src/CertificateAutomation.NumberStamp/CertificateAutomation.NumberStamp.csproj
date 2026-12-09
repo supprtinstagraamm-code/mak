@@ -10,6 +10,7 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <AssemblyName>NumberStamp</AssemblyName>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <RootNamespace>CertificateAutomation.NumberStamp</RootNamespace>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

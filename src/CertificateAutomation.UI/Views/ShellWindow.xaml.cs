@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Windows;
 using CertificateAutomation.UI.ViewModels;
 
@@ -29,31 +28,34 @@ public partial class ShellWindow : Window
             Close();
         };
 
-        // آیکون پنجره (نوار عنوان و نوار وظیفه) از همان لوگوی تنظیمات خوانده می‌شود.
-        ApplyWindowIcon();
-        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        // نوار عنوان سفارشی: وقتی پنجره Maximize است، باید حاشیهٔ تغییر اندازه را جبران کنیم
+        // وگرنه محتوا چند پیکسل از لبهٔ صفحه بیرون می‌زند.
+        StateChanged += (_, _) => UpdateWindowStateVisuals();
+        UpdateWindowStateVisuals();
     }
 
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        // با تغییر لوگو در تنظیمات، آیکون پنجره هم بلافاصله عوض می‌شود.
-        if (e.PropertyName == nameof(ShellViewModel.LogoImage))
-            ApplyWindowIcon();
-    }
+    private void MinimizeButton_Click(object sender, RoutedEventArgs e)
+        => WindowState = WindowState.Minimized;
 
-    /// <summary>
-    /// تنظیم آیکون پنجره از روی لوگو. اگر لوگویی تنظیم نشده باشد، آیکون پیش‌فرض می‌ماند.
-    /// </summary>
-    private void ApplyWindowIcon()
+    private void MaximizeButton_Click(object sender, RoutedEventArgs e)
+        => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    /// <summary>بستن پنجره؛ رفتار سینی سیستم (مخفی‌شدن به‌جای بسته‌شدن) توسط TrayNotificationService اعمال می‌شود.</summary>
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void UpdateWindowStateVisuals()
     {
-        try
-        {
-            if (_viewModel.LogoImage is System.Windows.Media.ImageSource src)
-                Icon = src;
-        }
-        catch
-        {
-            // اگر تصویر برای آیکون مناسب نبود، بی‌سروصدا نادیده گرفته می‌شود.
-        }
+        var maximized = WindowState == WindowState.Maximized;
+
+        MaxIcon.Visibility = maximized ? Visibility.Collapsed : Visibility.Visible;
+        RestoreIcon.Visibility = maximized ? Visibility.Visible : Visibility.Collapsed;
+
+        RootGrid.Margin = maximized
+            ? new Thickness(
+                SystemParameters.WindowResizeBorderThickness.Left,
+                SystemParameters.WindowResizeBorderThickness.Top,
+                SystemParameters.WindowResizeBorderThickness.Right,
+                SystemParameters.WindowResizeBorderThickness.Bottom)
+            : new Thickness(0);
     }
 }

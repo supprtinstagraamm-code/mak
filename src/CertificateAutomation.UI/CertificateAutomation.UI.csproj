@@ -6,6 +6,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <!-- WinForms فقط برای NotifyIcon (آیکون سینی سیستم و اعلان یادآورها) استفاده می‌شود. -->
     <AssemblyName>CertificateAutomation</AssemblyName>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <RootNamespace>CertificateAutomation.UI</RootNamespace>
     <!-- خروجی تک‌فایل خوداتکا با فرمان publish ساخته می‌شود، نه در حالت Debug -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -38,5 +39,7 @@
   <!-- فونت فارسی: فایل Vazirmatn-Regular.ttf را در Assets/Fonts قرار دهید تا Embed شود -->
   <ItemGroup>
     <Resource Include="Assets\Fonts\*.ttf" />
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app.png" />
   </ItemGroup>
 </Project>

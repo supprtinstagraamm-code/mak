@@ -22,6 +22,9 @@ public static class AppPaths
     public static string DefaultOutputFolder => Path.Combine(Root, "Output");
     public static string DefaultBackupFolder => Path.Combine(Root, "Backups");
 
+    /// <summary>کتابخانهٔ داخلی فایل‌های «پذیرش نیروی جدید».</summary>
+    public static string OnboardingFilesFolder => Path.Combine(Root, "OnboardingFiles");
+
     /// <summary>فایل اکسل سوابق «ثبت دستی شماره» (ابزار شناور و موارد مشابه).</summary>
     public static string ManualNumbersExcelFile => Path.Combine(Root, "ManualNumbers.xlsx");
 
@@ -39,6 +42,7 @@ public static class AppPaths
         Directory.CreateDirectory(DefaultTemplatesFolder);
         Directory.CreateDirectory(DefaultOutputFolder);
         Directory.CreateDirectory(DefaultBackupFolder);
+        Directory.CreateDirectory(OnboardingFilesFolder);
         Directory.CreateDirectory(LoadConfig().DatabaseFolder);
     }
 
