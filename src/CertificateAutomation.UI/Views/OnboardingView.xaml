@@ -35,7 +35,7 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BorderBrushSoft}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#1F7A8C" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBackground}" />
                                 <Setter Property="FontWeight" Value="Bold" />
                             </Trigger>
@@ -51,7 +51,7 @@
                     BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1">
                 <CheckBox IsChecked="{Binding IsSelected}" VerticalContentAlignment="Center">
                     <StackPanel Orientation="Horizontal">
-                        <Path Data="{StaticResource IconFile}" Fill="{DynamicResource TextSubtle}" Stretch="Uniform"
+                        <Path Data="{StaticResource IconFile}" Fill="{DynamicResource TextSecondary}" Stretch="Uniform"
                               Width="16" Height="16" Margin="6,0,0,0" />
                         <TextBlock Text="{Binding Model.Title}" Style="{StaticResource TextBase}" VerticalAlignment="Center" />
                         <Border Style="{StaticResource Chip}">
@@ -97,7 +97,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconPrint}" Fill="{DynamicResource TextSubtle}" Stretch="Uniform"
+                                <Path Data="{StaticResource IconPrint}" Fill="{DynamicResource TextSecondary}" Stretch="Uniform"
                                       Width="18" Height="18" Margin="0,0,0,0" />
                                 <TextBlock Text="چاپگر:" Style="{StaticResource TextSubtitle}" Margin="8,0,8,0" VerticalAlignment="Center" />
                                 <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedPrinter}"
