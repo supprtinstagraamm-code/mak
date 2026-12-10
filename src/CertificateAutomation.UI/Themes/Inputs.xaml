@@ -23,7 +23,7 @@
                         <Border x:Name="Glow" CornerRadius="10" Margin="-3" Background="{DynamicResource PrimarySoftBrush}" Opacity="0" />
                         <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8"
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                            <ScrollViewer x:Name="PART_ContentHost"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                           Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
                         </Border>
@@ -83,7 +83,7 @@
                         <Border x:Name="Glow" CornerRadius="10" Margin="-3" Background="{DynamicResource PrimarySoftBrush}" Opacity="0" />
                         <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8"
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                            <ScrollViewer x:Name="PART_ContentHost"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Focusable="False" />
                         </Border>
                     </Grid>

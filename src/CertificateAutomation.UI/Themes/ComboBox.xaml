@@ -5,7 +5,7 @@
     <ControlTemplate x:Key="ComboToggleTemplate" TargetType="ToggleButton">
         <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8"
                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-            <Path x:Name="Arrow" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,12,0"
+            <Path x:Name="Arrow" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,10,0"
                   Data="M0,0 L5,5 L10,0" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.6"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                   RenderTransformOrigin="0.5,0.5">
@@ -67,8 +67,13 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBox">
                     <Grid>
-                        <Border x:Name="Glow" CornerRadius="10" Margin="-3" Background="{DynamicResource PrimarySoftBrush}" Opacity="0" />
-                        <ToggleButton x:Name="Toggle" Template="{StaticResource ComboToggleTemplate}"
+                        <!-- ستون دوم جای فلش را نگه می‌دارد تا متن انتخاب‌شده زیر آن نرود -->
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="30" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="Glow" Grid.ColumnSpan="2" CornerRadius="10" Margin="-3" Background="{DynamicResource PrimarySoftBrush}" Opacity="0" />
+                        <ToggleButton x:Name="Toggle" Grid.ColumnSpan="2" Template="{StaticResource ComboToggleTemplate}"
                                       Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                       Focusable="False" ClickMode="Press"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" />
@@ -83,7 +88,7 @@
                                  Visibility="Hidden" IsReadOnly="{TemplateBinding IsReadOnly}"
                                  Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
                                  FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}" />
-                        <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                        <Popup x:Name="PART_Popup" Grid.ColumnSpan="2" Placement="Bottom" AllowsTransparency="True" Focusable="False"
                                IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="Fade">
                             <Border x:Name="DropDown" Margin="0,4,0,8" Padding="4"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
