@@ -103,6 +103,8 @@ Step("employees-import", () =>
     var grid = main.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataGrid));
     var row = grid?.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataItem));
     if (row != null) { row.Click(); Thread.Sleep(500); Shot("employees-row-selected", main); }
+    var rows = grid?.FindAllDescendants(cf => cf.ByControlType(ControlType.DataItem));
+    if (rows != null && rows.Length > 2) { Mouse.MoveTo(rows[2].GetClickablePoint()); Thread.Sleep(400); Shot("employees-row-hover", main); }
 });
 
 foreach (var (label, file) in new[] {
@@ -121,6 +123,10 @@ foreach (var (label, file) in new[] {
         Shot(file, main);
         if (file == "onboarding")
         {
+            var tb = main.FindFirstDescendant(cf => cf.ByControlType(ControlType.Edit));
+            if (tb != null) { tb.Focus(); Keyboard.Type("سارا"); Thread.Sleep(400); Shot(file + "-textbox-focus", main); }
+            var cb = main.FindFirstDescendant(cf => cf.ByControlType(ControlType.ComboBox));
+            if (cb != null) { cb.Click(); Thread.Sleep(900); Shot(file + "-combobox-open"); Keyboard.Press(VirtualKeyShort.ESCAPE); Keyboard.Release(VirtualKeyShort.ESCAPE); Thread.Sleep(300); }
             foreach (var tab in new[] { "فایل‌ها و گروه‌ها", "سابقهٔ پذیرش‌ها" })
             {
                 var t = Find(main, tab);
