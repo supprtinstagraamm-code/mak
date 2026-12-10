@@ -38,6 +38,7 @@
     <!-- ===== خطوط و حاشیه‌ها ===== -->
     <SolidColorBrush x:Key="BorderBrushSoft"     Color="#2E3A39" />
     <SolidColorBrush x:Key="BorderBrushStrong"   Color="#40504E" />
+    <SolidColorBrush x:Key="CellFocusBrush"      Color="#2E6B64" />
     <SolidColorBrush x:Key="FocusBrush"          Color="#3FB8A9" />
 
     <!-- ===== متن (کنتراست روی سفید و کرم ≥ WCAG AA) ===== -->

@@ -39,6 +39,7 @@
     <SolidColorBrush x:Key="BorderBrushSoft"     Color="#E6E0D6" />
     <SolidColorBrush x:Key="BorderBrushStrong"   Color="#CFC7BA" />
     <SolidColorBrush x:Key="FocusBrush"          Color="#0F766E" />
+    <SolidColorBrush x:Key="CellFocusBrush"      Color="#8CC9C0" />
 
     <!-- ===== متن (کنتراست روی سفید و کرم ≥ WCAG AA) ===== -->
     <SolidColorBrush x:Key="TextPrimary"         Color="#1E2B2A" />

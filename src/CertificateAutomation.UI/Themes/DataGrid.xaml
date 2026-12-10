@@ -115,7 +115,7 @@
             </Trigger>
             <!-- سلول جاری (برای حرکت با کیبورد و ویرایش) -->
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CellFocusBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
