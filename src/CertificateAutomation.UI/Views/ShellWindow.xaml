@@ -20,36 +20,114 @@
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
+        <!-- ورود نرم صفحه‌ها (۱۸۰ میلی‌ثانیه) -->
+        <Storyboard x:Key="PageEnter">
+            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.18" />
+            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                             From="8" To="0" Duration="0:0:0.18">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
         <!-- نگاشت ViewModel به View؛ ناوبری فقط با تعویض CurrentPage انجام می‌شود -->
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
-            <views:DashboardView />
+            <views:DashboardView>
+                <views:DashboardView.RenderTransform><TranslateTransform /></views:DashboardView.RenderTransform>
+                <views:DashboardView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:DashboardView.Triggers>
+            </views:DashboardView>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:EmployeesViewModel}">
-            <views:EmployeesView />
+            <views:EmployeesView>
+                <views:EmployeesView.RenderTransform><TranslateTransform /></views:EmployeesView.RenderTransform>
+                <views:EmployeesView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:EmployeesView.Triggers>
+            </views:EmployeesView>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:OnboardingViewModel}">
-            <views:OnboardingView />
+            <views:OnboardingView>
+                <views:OnboardingView.RenderTransform><TranslateTransform /></views:OnboardingView.RenderTransform>
+                <views:OnboardingView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:OnboardingView.Triggers>
+            </views:OnboardingView>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:IssueLetterViewModel}">
-            <views:IssueLetterView />
+            <views:IssueLetterView>
+                <views:IssueLetterView.RenderTransform><TranslateTransform /></views:IssueLetterView.RenderTransform>
+                <views:IssueLetterView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:IssueLetterView.Triggers>
+            </views:IssueLetterView>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:HistoryViewModel}">
-            <views:HistoryView />
+            <views:HistoryView>
+                <views:HistoryView.RenderTransform><TranslateTransform /></views:HistoryView.RenderTransform>
+                <views:HistoryView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:HistoryView.Triggers>
+            </views:HistoryView>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:TemplatesViewModel}">
-            <views:TemplatesView />
+            <views:TemplatesView>
+                <views:TemplatesView.RenderTransform><TranslateTransform /></views:TemplatesView.RenderTransform>
+                <views:TemplatesView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:TemplatesView.Triggers>
+            </views:TemplatesView>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:StatisticsViewModel}">
-            <views:StatisticsView />
+            <views:StatisticsView>
+                <views:StatisticsView.RenderTransform><TranslateTransform /></views:StatisticsView.RenderTransform>
+                <views:StatisticsView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:StatisticsView.Triggers>
+            </views:StatisticsView>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:RemindersViewModel}">
-            <views:RemindersView />
+            <views:RemindersView>
+                <views:RemindersView.RenderTransform><TranslateTransform /></views:RemindersView.RenderTransform>
+                <views:RemindersView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:RemindersView.Triggers>
+            </views:RemindersView>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:AdvancedSearchViewModel}">
-            <views:AdvancedSearchView />
+            <views:AdvancedSearchView>
+                <views:AdvancedSearchView.RenderTransform><TranslateTransform /></views:AdvancedSearchView.RenderTransform>
+                <views:AdvancedSearchView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:AdvancedSearchView.Triggers>
+            </views:AdvancedSearchView>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
-            <views:SettingsView />
+            <views:SettingsView>
+                <views:SettingsView.RenderTransform><TranslateTransform /></views:SettingsView.RenderTransform>
+                <views:SettingsView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:SettingsView.Triggers>
+            </views:SettingsView>
         </DataTemplate>
     </Window.Resources>
 
@@ -299,7 +377,7 @@
                                HorizontalAlignment="Center" TextAlignment="Center" />
                 </Border>
 
-                <ContentControl Content="{Binding CurrentPage}" />
+                <ContentControl Content="{Binding CurrentPage}" FocusVisualStyle="{x:Null}" />
             </DockPanel>
             </DockPanel>
         </Grid>

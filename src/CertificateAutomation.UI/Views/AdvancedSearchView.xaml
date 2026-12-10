@@ -74,7 +74,8 @@
 
         <!-- نتایج -->
         <Border Style="{StaticResource Card}" Padding="4">
-            <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True"
+            <DataGrid Style="{StaticResource DataGridWithEmptyState}" Tag="نتیجه‌ای برای نمایش وجود ندارد — شرط‌ها را تنظیم و «جستجو» را بزنید"
+                      ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True"
                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="Transparent"
                       BorderThickness="0" RowHeight="32" FontSize="12"
                       HorizontalGridLinesBrush="{DynamicResource BorderBrushSoft}">
