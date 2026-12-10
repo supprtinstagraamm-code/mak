@@ -34,4 +34,24 @@
     <!-- مدت انیمیشن‌ها (۱۲۰ تا ۲۰۰ میلی‌ثانیه) -->
     <Duration x:Key="AnimFast">0:0:0.12</Duration>
     <Duration x:Key="AnimNormal">0:0:0.18</Duration>
+
+    <!-- حلقهٔ فوکوس؛ WPF آن را فقط هنگام حرکت با کیبورد نشان می‌دهد (نه با کلیک ماوس) -->
+    <Style x:Key="FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border Margin="-3" CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource FocusBrush}" Opacity="0.9" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="FocusRingOnDark">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border CornerRadius="10" BorderThickness="1.5" BorderBrush="{DynamicResource TextOnDarkMuted}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

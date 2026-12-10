@@ -111,14 +111,12 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel Orientation="Horizontal" Background="Transparent">
                         <Grid VerticalAlignment="Center">
-                            <Border x:Name="Ring" Width="26" Height="26" CornerRadius="8" Margin="-3"
-                                    BorderThickness="2" BorderBrush="{DynamicResource FocusBrush}" Opacity="0" />
                             <Border x:Name="Box" Width="20" Height="20" CornerRadius="6"
                                     Background="{DynamicResource CardBackground}"
                                     BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1.5">
@@ -137,9 +135,6 @@
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Ring" Property="Opacity" Value="0.8" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Box" Property="Background" Value="{DynamicResource PrimaryBrush}" />
