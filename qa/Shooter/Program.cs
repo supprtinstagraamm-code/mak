@@ -42,9 +42,10 @@ void DismissModals(string tag)
         if (modals.Length == 0) return;
         var m = modals[0];
         L($"modal [{tag}] title={m.Title}");
-        Shot($"{tag}-dialog");
+        if (k == 0) Shot($"{tag}-dialog");
         try { m.Focus(); } catch { }
-        Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN);
+        var key = m.Title.Contains("انتخاب فایل") ? VirtualKeyShort.ESCAPE : VirtualKeyShort.RETURN;
+        Keyboard.Press(key); Keyboard.Release(key);
         Thread.Sleep(1200);
     }
 }
@@ -86,10 +87,10 @@ Step("employees-import", () =>
     Thread.Sleep(2500);
     var dlg = main.ModalWindows.FirstOrDefault();
     if (dlg is null) { L("file dialog not found"); return; }
-    var box = dlg.FindFirstDescendant(cf => cf.ByAutomationId("1148"))?.AsTextBox();
-    if (box is null) { L("file name box not found"); return; }
-    box.Focus(); box.Text = excel;
-    Thread.Sleep(400);
+    try { dlg.Focus(); } catch { }
+    Thread.Sleep(500);
+    Keyboard.Type(excel);
+    Thread.Sleep(600);
     Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN);
     Thread.Sleep(6000);
     DismissModals("import");
