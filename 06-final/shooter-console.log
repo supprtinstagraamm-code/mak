@@ -1,0 +1,19 @@
+main title=سامانه اتوماسیون صدور گواهی bounds={X=-8,Y=-8,Width=1616,Height=868}
+shot out\shots\01-dashboard.png
+shot out\shots\02-dashboard-hover-nav.png
+shot out\shots\03-employees-empty.png
+file dialog not found
+modal [onboarding] title=انتخاب فایل Excel کارکنان
+shot out\shots\04-onboarding-dialog.png
+shot out\shots\05-onboarding.png
+shot out\shots\06-onboarding-textbox-focus.png
+shot out\shots\07-issue-letter.png
+shot out\shots\08-history.png
+shot out\shots\09-templates.png
+shot out\shots\10-statistics.png
+shot out\shots\11-advanced-search.png
+shot out\shots\12-reminders.png
+shot out\shots\13-login-dialog.png
+shot out\shots\14-settings-top.png
+shot out\shots\15-settings-bottom.png
+shot out\shots\16-numberstamp-screen.png
