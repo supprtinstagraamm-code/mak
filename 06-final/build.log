@@ -1,9 +1,9 @@
   Determining projects to restore...
-  Restored D:\a\mak\mak\app\src\CertificateAutomation.Application\CertificateAutomation.Application.csproj (in 212 ms).
-  Restored D:\a\mak\mak\app\src\CertificateAutomation.Domain\CertificateAutomation.Domain.csproj (in 197 ms).
-  Restored D:\a\mak\mak\app\src\CertificateAutomation.Infrastructure\CertificateAutomation.Infrastructure.csproj (in 4.93 sec).
-  Restored D:\a\mak\mak\app\src\CertificateAutomation.NumberStamp\CertificateAutomation.NumberStamp.csproj (in 4.69 sec).
-  Restored D:\a\mak\mak\app\src\CertificateAutomation.UI\CertificateAutomation.UI.csproj (in 4.93 sec).
+  Restored D:\a\mak\mak\app\src\CertificateAutomation.Application\CertificateAutomation.Application.csproj (in 101 ms).
+  Restored D:\a\mak\mak\app\src\CertificateAutomation.Domain\CertificateAutomation.Domain.csproj (in 95 ms).
+  Restored D:\a\mak\mak\app\src\CertificateAutomation.Infrastructure\CertificateAutomation.Infrastructure.csproj (in 4.77 sec).
+  Restored D:\a\mak\mak\app\src\CertificateAutomation.UI\CertificateAutomation.UI.csproj (in 4.66 sec).
+  Restored D:\a\mak\mak\app\src\CertificateAutomation.NumberStamp\CertificateAutomation.NumberStamp.csproj (in 4.64 sec).
   CertificateAutomation.Domain -> D:\a\mak\mak\app\src\CertificateAutomation.Domain\bin\Release\net8.0\CertificateAutomation.Domain.dll
   CertificateAutomation.Application -> D:\a\mak\mak\app\src\CertificateAutomation.Application\bin\Release\net8.0\CertificateAutomation.Application.dll
   CertificateAutomation.Infrastructure -> D:\a\mak\mak\app\src\CertificateAutomation.Infrastructure\bin\Release\net8.0-windows\CertificateAutomation.Infrastructure.dll
@@ -14,4 +14,4 @@ Build succeeded.
     0 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:25.84
+Time Elapsed 00:00:16.13

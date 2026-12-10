@@ -2,18 +2,25 @@ main title=سامانه اتوماسیون صدور گواهی bounds={X=-8,Y=-8
 shot out\shots\01-dashboard.png
 shot out\shots\02-dashboard-hover-nav.png
 shot out\shots\03-employees-empty.png
-file dialog not found
-modal [onboarding] title=انتخاب فایل Excel کارکنان
-shot out\shots\04-onboarding-dialog.png
-shot out\shots\05-onboarding.png
-shot out\shots\06-onboarding-textbox-focus.png
-shot out\shots\07-issue-letter.png
-shot out\shots\08-history.png
-shot out\shots\09-templates.png
-shot out\shots\10-statistics.png
-shot out\shots\11-advanced-search.png
-shot out\shots\12-reminders.png
-shot out\shots\13-login-dialog.png
-shot out\shots\14-settings-top.png
-shot out\shots\15-settings-bottom.png
-shot out\shots\16-numberstamp-screen.png
+modal [import] title=نتیجه بارگذاری
+shot out\shots\04-import-dialog.png
+modal [import] title=هماهنگ‌سازی با فایل جدید
+shot out\shots\05-employees-grid.png
+shot out\shots\06-employees-row-selected.png
+shot out\shots\07-employees-row-hover.png
+shot out\shots\08-onboarding.png
+shot out\shots\09-onboarding-textbox-focus.png
+shot out\shots\10-onboarding-combobox-open.png
+shot out\shots\11-onboarding-files.png
+shot out\shots\12-onboarding-records.png
+shot out\shots\13-issue-letter.png
+shot out\shots\14-issue-letter-selected.png
+shot out\shots\15-history.png
+shot out\shots\16-templates.png
+shot out\shots\17-statistics.png
+shot out\shots\18-advanced-search.png
+shot out\shots\19-reminders.png
+shot out\shots\20-login-dialog.png
+shot out\shots\21-settings-top.png
+shot out\shots\22-settings-bottom.png
+shot out\shots\23-numberstamp-screen.png
