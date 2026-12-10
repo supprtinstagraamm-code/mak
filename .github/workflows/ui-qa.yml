@@ -1,0 +1,73 @@
+name: UI QA screenshots
+
+# فقط در شاخهٔ ui-qa: ساخت برنامه از ref مشخص در qa/target.txt، اجرای آن و گرفتن اسکرین‌شات.
+on:
+  push:
+    branches: [ ui-qa ]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: qa-src
+
+      - name: Read target
+        id: t
+        shell: bash
+        run: |
+          echo "ref=$(sed -n 1p qa-src/qa/target.txt | tr -d '\r')" >> $GITHUB_OUTPUT
+          echo "label=$(sed -n 2p qa-src/qa/target.txt | tr -d '\r')" >> $GITHUB_OUTPUT
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.t.outputs.ref }}
+          path: app
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Screen resolution
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { Write-Host "Set-DisplayResolution not available: $_" }
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+
+      - name: Build (record errors/warnings)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          dotnet build app\CertificateAutomation.sln -c Release -nologo -clp:NoSummary 2>&1 | Tee-Object -FilePath out\build.log
+          $w = (Select-String -Path out\build.log -Pattern ': warning ' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique)
+          $e = (Select-String -Path out\build.log -Pattern ': error ' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique)
+          "errors=$($e.Count)`nwarnings=$($w.Count)`n`n--- errors`n$($e -join "`n")`n`n--- warnings`n$($w -join "`n")" | Out-File out\build-summary.txt -Encoding utf8
+          Get-Content out\build-summary.txt
+
+      - name: Run screenshots
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $exe = Resolve-Path app\src\CertificateAutomation.UI\bin\Release\net8.0-windows\CertificateAutomation.exe
+          $stamp = Resolve-Path app\src\CertificateAutomation.NumberStamp\bin\Release\net8.0-windows\NumberStamp.exe
+          dotnet run --project qa-src\qa\Shooter -c Release -- $exe app\SampleData\Employees.xlsx out\shots $stamp
+
+      - name: Push results to ui-qa-shots
+        shell: bash
+        run: |
+          set +e
+          label="${{ steps.t.outputs.label }}"
+          git -C qa-src config user.email "ci-bot@local"; git -C qa-src config user.name "CI Bot"
+          cd qa-src
+          git fetch origin ui-qa-shots && git checkout ui-qa-shots || git checkout --orphan ui-qa-shots
+          git rm -rq --cached . 2>/dev/null; find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          git checkout origin/ui-qa-shots -- . 2>/dev/null
+          rm -rf "$label"; mkdir -p "$label"; cp -r ../out/* "$label"/
+          git add -A && git commit -qm "shots: $label" && git push -q origin ui-qa-shots

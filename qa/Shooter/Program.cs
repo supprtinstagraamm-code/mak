@@ -1,0 +1,172 @@
+using FlaUI.Core;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Capturing;
+using FlaUI.Core.Definitions;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
+using FlaUI.UIA3;
+
+// usage: Shooter <app.exe> <employees.xlsx> <outDir> [stamp.exe]
+var exe = args[0]; var excel = Path.GetFullPath(args[1]); var outDir = args[2];
+var stampExe = args.Length > 3 ? args[3] : null;
+Directory.CreateDirectory(outDir);
+var log = new List<string>();
+int n = 0;
+void L(string s) { Console.WriteLine(s); log.Add(s); }
+void Shot(string name, AutomationElement? el = null)
+{
+    Thread.Sleep(700);
+    var file = Path.Combine(outDir, $"{++n:00}-{name}.png");
+    try { (el is null ? Capture.Screen() : Capture.Element(el)).ToFile(file); L("shot " + file); }
+    catch (Exception ex) { L($"SHOT FAIL {name}: {ex.Message}"); }
+}
+
+using var automation = new UIA3Automation();
+var app = Application.Launch(exe);
+Window? main = null;
+for (var i = 0; i < 40 && main is null; i++)
+{
+    try { main = app.GetMainWindow(automation, TimeSpan.FromSeconds(3)); } catch { }
+    if (main is null) Thread.Sleep(1000);
+}
+if (main is null) { L("main window not found"); Shot("startup-screen"); File.WriteAllLines(Path.Combine(outDir, "log.txt"), log); return 1; }
+Thread.Sleep(3500);
+L($"main title={main.Title} bounds={main.BoundingRectangle}");
+
+void DismissModals(string tag)
+{
+    for (var k = 0; k < 6; k++)
+    {
+        Window[] modals;
+        try { modals = main!.ModalWindows; } catch { return; }
+        if (modals.Length == 0) return;
+        var m = modals[0];
+        L($"modal [{tag}] title={m.Title}");
+        Shot($"{tag}-dialog");
+        try { m.Focus(); } catch { }
+        Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN);
+        Thread.Sleep(1200);
+    }
+}
+
+AutomationElement? Find(AutomationElement root, string name) =>
+    root.FindFirstDescendant(cf => cf.ByName(name));
+
+bool Nav(string label)
+{
+    var el = Find(main!, label);
+    if (el is null) { L("nav not found: " + label); return false; }
+    try { el.Click(); } catch (Exception ex) { L("click fail " + label + ": " + ex.Message); return false; }
+    Thread.Sleep(1800);
+    return true;
+}
+
+void Step(string name, Action a)
+{
+    try { a(); } catch (Exception ex) { L($"STEP FAIL {name}: {ex.Message}"); }
+}
+
+DismissModals("startup");
+Step("dashboard", () => Shot("dashboard", main));
+
+Step("hover", () =>
+{
+    var el = Find(main, "سوابق نامه‌ها");
+    if (el != null) { Mouse.MoveTo(el.GetClickablePoint()); Thread.Sleep(500); Shot("dashboard-hover-nav", main); }
+});
+
+Step("employees-import", () =>
+{
+    if (!Nav("کارکنان")) return;
+    DismissModals("employees-open");
+    Shot("employees-empty", main);
+    var btn = Find(main, "بارگذاری از Excel");
+    if (btn is null) { L("import button not found"); return; }
+    btn.Click();
+    Thread.Sleep(2500);
+    var dlg = main.ModalWindows.FirstOrDefault();
+    if (dlg is null) { L("file dialog not found"); return; }
+    var box = dlg.FindFirstDescendant(cf => cf.ByAutomationId("1148"))?.AsTextBox();
+    if (box is null) { L("file name box not found"); return; }
+    box.Focus(); box.Text = excel;
+    Thread.Sleep(400);
+    Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN);
+    Thread.Sleep(6000);
+    DismissModals("import");
+    Thread.Sleep(1500);
+    Shot("employees-grid", main);
+    // انتخاب یک ردیف
+    var grid = main.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataGrid));
+    var row = grid?.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataItem));
+    if (row != null) { row.Click(); Thread.Sleep(500); Shot("employees-row-selected", main); }
+});
+
+foreach (var (label, file) in new[] {
+    ("پذیرش نیروی جدید", "onboarding"),
+    ("صدور نامه", "issue-letter"),
+    ("سوابق نامه‌ها", "history"),
+    ("قالب‌ها", "templates"),
+    ("آمار و نمودارها", "statistics"),
+    ("جستجوی پیشرفته", "advanced-search"),
+    ("یادآورها", "reminders") })
+{
+    Step(file, () =>
+    {
+        if (!Nav(label)) return;
+        DismissModals(file);
+        Shot(file, main);
+        if (file == "onboarding")
+        {
+            foreach (var tab in new[] { "فایل‌ها و گروه‌ها", "سابقهٔ پذیرش‌ها" })
+            {
+                var t = Find(main, tab);
+                if (t != null) { t.Click(); Thread.Sleep(1200); DismissModals(file + "-tab"); Shot(file + "-" + (tab.StartsWith("فایل") ? "files" : "records"), main); }
+            }
+        }
+        if (file == "issue-letter")
+        {
+            // انتخاب اولین فرد برای دیدن فرم
+            var list = main.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataGrid));
+            var row = list?.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataItem));
+            if (row != null) { row.Click(); Thread.Sleep(800); Shot(file + "-selected", main); }
+        }
+    });
+}
+
+Step("settings", () =>
+{
+    if (!Nav("تنظیمات")) return;
+    Thread.Sleep(1500);
+    var dlg = main.ModalWindows.FirstOrDefault();
+    if (dlg != null)
+    {
+        Shot("login-dialog");
+        var pw = dlg.FindFirstDescendant(cf => cf.ByAutomationId("PasswordBox"));
+        pw?.Focus();
+        Keyboard.Type("admin123");
+        Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN);
+        Thread.Sleep(2000);
+        DismissModals("after-login");
+    }
+    Shot("settings-top", main);
+    var sv = main.FindFirstDescendant(cf => cf.ByControlType(ControlType.Pane).And(cf.ByClassName("ScrollViewer")));
+    Mouse.MoveTo(main.BoundingRectangle.Center());
+    for (var i = 0; i < 25; i++) { Mouse.Scroll(-3); Thread.Sleep(40); }
+    Shot("settings-bottom", main);
+});
+
+try { app.Kill(); } catch { }
+
+if (stampExe != null && File.Exists(stampExe))
+{
+    Step("stamp", () =>
+    {
+        var s = Application.Launch(stampExe);
+        Thread.Sleep(5000);
+        Shot("numberstamp-screen");
+        try { s.Kill(); } catch { }
+    });
+}
+
+File.WriteAllLines(Path.Combine(outDir, "log.txt"), log);
+return 0;
