@@ -75,7 +75,8 @@
                                Foreground="{DynamicResource AccentBrush}" Margin="16,0,0,0"
                                Visibility="{Binding StatusMessage, Converter={StaticResource NullVis}}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <!-- در RTL «Right» یعنی سمت چپ صفحه؛ تا روی شمارندهٔ نتایج نیفتد -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="چاپ مجدد" Style="{StaticResource GhostButton}"
                             Command="{Binding ReprintCommand}" />
                     <Button Content="حذف سابقه (مدیر)" Style="{StaticResource GhostButton}"
