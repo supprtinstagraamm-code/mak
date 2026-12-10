@@ -25,26 +25,57 @@
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
-    <!-- دکمه ناوبری نوار کناری -->
+    <!-- ===== ناوبری نوار کناری: نشانگر رنگی در ابتدای خط برای صفحهٔ فعال ===== -->
     <Style x:Key="NavButton" TargetType="RadioButton">
         <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
-        <Setter Property="Foreground" Value="#C7D3E0" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource TextOnDarkMuted}" />
+        <Setter Property="FontSize" Value="13.5" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Margin" Value="8,2" />
+        <Setter Property="Margin" Value="12,2" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="12,10">
-                        <ContentPresenter VerticalAlignment="Center" />
-                    </Border>
+                    <Grid>
+                        <Border x:Name="Bd" Background="{DynamicResource OnDarkHoverBrush}" Opacity="0" CornerRadius="10" />
+                        <Border x:Name="Sel" Background="{DynamicResource OnDarkSelectedBrush}" Opacity="0" CornerRadius="10" />
+                        <Border x:Name="Indicator" Width="4" Height="20" CornerRadius="2" HorizontalAlignment="Left"
+                                Margin="-12,0,0,0" Background="{DynamicResource SecondaryBrush}" Opacity="0" />
+                        <Border x:Name="Focus" CornerRadius="10" BorderThickness="1.5"
+                                BorderBrush="{DynamicResource TextOnDarkMuted}" Opacity="0" />
+                        <ContentPresenter Margin="14,11" VerticalAlignment="Center" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextOnDark}" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard><DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12" /></Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard><DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18" /></Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#33FFFFFF" />
+                            <Setter TargetName="Sel" Property="Opacity" Value="1" />
                             <Setter Property="Foreground" Value="#FFFFFF" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard><DoubleAnimation Storyboard.TargetName="Indicator" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18" /></Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard><DoubleAnimation Storyboard.TargetName="Indicator" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" /></Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Focus" Property="Opacity" Value="1" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -52,13 +83,23 @@
         </Setter>
     </Style>
 
+    <!-- ===== نوار بالا ===== -->
+    <!-- برچسب گرد (تاریخ / کاربر) -->
+    <Style x:Key="HeaderPill" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource OnDarkPillBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource OnDarkBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="19" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
 
-
-    <!-- ===== دکمه‌های نوار عنوان سفارشی ===== -->
+    <!-- دکمه‌های کوچک‌کردن / بزرگ‌کردن / بستن -->
     <Style x:Key="CaptionButton" TargetType="Button">
         <Setter Property="Width" Value="48" />
         <Setter Property="Height" Value="36" />
-        <Setter Property="Foreground" Value="#DCE6F2" />
+        <Setter Property="Foreground" Value="{DynamicResource TextOnDarkMuted}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Cursor" Value="Hand" />
@@ -66,16 +107,17 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                    <Grid Background="{TemplateBinding Background}">
+                        <Border x:Name="Hover" Background="{DynamicResource OnDarkSelectedBrush}" Opacity="0" />
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#33FFFFFF" />
-                            <Setter Property="Foreground" Value="White" />
+                            <Setter TargetName="Hover" Property="Opacity" Value="1" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextOnDark}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#4DFFFFFF" />
+                            <Setter TargetName="Hover" Property="Opacity" Value="0.6" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -87,16 +129,17 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                    <Grid Background="{TemplateBinding Background}">
+                        <Border x:Name="Hover" Background="{DynamicResource DangerBrush}" Opacity="0" />
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#E81123" />
+                            <Setter TargetName="Hover" Property="Opacity" Value="1" />
                             <Setter Property="Foreground" Value="White" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#B80E1C" />
+                            <Setter TargetName="Hover" Property="Background" Value="{DynamicResource DangerHoverBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -104,11 +147,11 @@
         </Setter>
     </Style>
 
-    <!-- دکمهٔ گردِ آیکونی در نوار بالا (تغییر پوسته) -->
+    <!-- دکمهٔ گردِ آیکونی در نوار بالا -->
     <Style x:Key="HeaderIconButton" TargetType="Button">
         <Setter Property="Width" Value="38" />
         <Setter Property="Height" Value="38" />
-        <Setter Property="Background" Value="#1AFFFFFF" />
+        <Setter Property="Background" Value="{DynamicResource OnDarkPillBrush}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Template">
@@ -119,7 +162,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#40FFFFFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource OnDarkSelectedBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -127,24 +170,40 @@
         </Setter>
     </Style>
 
-    <!-- دکمهٔ «خروج» قرمزِ نوار بالا -->
+    <!-- دکمهٔ «خروج» نوار بالا: حاشیه‌دار و آرام، با hover قرمز -->
     <Style x:Key="HeaderExitButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
-        <Setter Property="Foreground" Value="White" />
-        <Setter Property="Background" Value="#C0392B" />
+        <Setter Property="Foreground" Value="#FFD9D4" />
+        <Setter Property="Background" Value="#26B4332A" />
+        <Setter Property="BorderBrush" Value="#66E0675C" />
         <Setter Property="Padding" Value="16,8" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="19"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <Grid>
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="19" />
+                        <Border x:Name="Hover" Background="{DynamicResource DangerBrush}" CornerRadius="19" Opacity="0" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#D9483A" />
+                            <Setter Property="Foreground" Value="White" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard><DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" /></Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard><DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" /></Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Hover" Property="Background" Value="{DynamicResource DangerHoverBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

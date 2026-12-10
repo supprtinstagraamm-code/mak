@@ -60,20 +60,12 @@
         </Grid.RowDefinitions>
 
         <!-- ================= نوار بالای برنامه ================= -->
-        <Border Grid.Row="0" Background="{DynamicResource SidebarBackground}">
+        <Border Grid.Row="0" Background="{DynamicResource HeaderBackground}">
             <Grid>
-                <!-- پرده‌ٔ رنگی ملایم برای عمق -->
-                <Rectangle>
-                    <Rectangle.Fill>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="#00FFFFFF" Offset="0" />
-                            <GradientStop Color="#330E7C86" Offset="1" />
-                        </LinearGradientBrush>
-                    </Rectangle.Fill>
-                </Rectangle>
-                <Border VerticalAlignment="Bottom" Height="3" Background="{DynamicResource AccentBrush}" Opacity="0.85" />
+                <!-- خط ظریف جداکننده از بدنه -->
+                <Border VerticalAlignment="Bottom" Height="1" Background="{DynamicResource OnDarkBorderBrush}" />
 
-                <Grid Margin="0,0,0,3">
+                <Grid Margin="0,0,0,1">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />   <!-- دکمه‌های پنجره (راست) -->
                         <ColumnDefinition Width="Auto" />   <!-- هویت برنامه -->
@@ -109,36 +101,37 @@
 
                     <!-- هویت برنامه: آیکون قلهٔ کوه + نام شرکت -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                                Margin="18,6,0,0">
-                        <Image Source="pack://application:,,,/Assets/mark.png" Width="50" Height="50" Stretch="Uniform"
+                                Margin="20,4,0,0">
+                        <Image Source="pack://application:,,,/Assets/mark.png" Width="44" Height="44" Stretch="Uniform"
                                RenderOptions.BitmapScalingMode="HighQuality" />
-                        <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
-                            <TextBlock Text="{Binding CompanyName}" Foreground="White"
-                                       FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                        <Border Width="1" Height="34" Margin="16,0,0,0" Background="{DynamicResource OnDarkBorderBrush}" />
+                        <StackPanel VerticalAlignment="Center" Margin="16,0,0,0">
+                            <TextBlock Text="{Binding CompanyName}" Foreground="{DynamicResource TextOnDark}"
+                                       FontSize="19" FontWeight="Bold" TextTrimming="CharacterEllipsis"
                                        MaxWidth="360" />
-                            <TextBlock Text="سامانه اتوماسیون صدور گواهی" Foreground="#A9BDD3"
-                                       FontSize="12" Margin="0,3,0,0" />
+                            <TextBlock Text="سامانه اتوماسیون صدور گواهی" Foreground="{DynamicResource TextOnDarkMuted}"
+                                       FontSize="12" Margin="0,2,0,0" />
                         </StackPanel>
                     </StackPanel>
 
                     <!-- ابزارهای سمت چپ: تاریخ، کاربر، تم، خروج -->
                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
                                 Margin="0,6,22,0" WindowChrome.IsHitTestVisibleInChrome="True">
-                        <Border Background="#1AFFFFFF" CornerRadius="18" Padding="14,7" Margin="0,0,10,0"
-                                VerticalAlignment="Center">
+                        <Border Style="{StaticResource HeaderPill}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="امروز" Foreground="#A9BDD3" FontSize="12" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding TodayText}" Foreground="White" FontSize="13"
+                                <Path Data="{StaticResource IconCalendar}" Width="15" Height="15" Stretch="Uniform"
+                                      Fill="{DynamicResource TextOnDarkMuted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="امروز" Foreground="{DynamicResource TextOnDarkMuted}" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TodayText}" Foreground="{DynamicResource TextOnDark}" FontSize="13"
                                            FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
 
-                        <Border Background="#1AFFFFFF" CornerRadius="18" Padding="14,7" Margin="0,0,10,0"
-                                VerticalAlignment="Center">
+                        <Border Style="{StaticResource HeaderPill}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource IconEmployees}" Width="16" Height="16" Stretch="Uniform"
-                                      Fill="#A9BDD3" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding CurrentUserName}" Foreground="White" FontSize="13"
+                                      Fill="{DynamicResource TextOnDarkMuted}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding CurrentUserName}" Foreground="{DynamicResource TextOnDark}" FontSize="13"
                                            Margin="8,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
@@ -146,8 +139,8 @@
                         <Button Style="{StaticResource HeaderExitButton}" Command="{Binding ExitCommand}"
                                 ToolTip="خروج کامل از برنامه">
                             <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource IconPower}" Width="16" Height="16" Stretch="Uniform"
-                                      Fill="White" VerticalAlignment="Center" />
+                                <Path Data="{StaticResource IconPower}" Width="15" Height="15" Stretch="Uniform"
+                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" VerticalAlignment="Center" />
                                 <TextBlock Text="خروج" Margin="8,0,0,0" FontSize="13" FontWeight="SemiBold"
                                            VerticalAlignment="Center" />
                             </StackPanel>
@@ -160,7 +153,7 @@
         <!-- ================= بدنه: نوار کناری + محتوا ================= -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="230" />
+                <ColumnDefinition Width="248" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -177,19 +170,22 @@
                     </Border>
 
                     <!-- پایین نوار: شمارهٔ نسخه -->
-                    <StackPanel DockPanel.Dock="Bottom" Margin="16,0,16,16">
-                        <TextBlock Text="{Binding AppVersion}" Foreground="#7E92A8"
-                                   FontSize="11" Margin="4,10,0,0" />
+                    <StackPanel DockPanel.Dock="Bottom" Margin="20,0,20,18">
+                        <Border Height="1" Background="{DynamicResource OnDarkBorderBrush}" Margin="0,0,0,12" />
+                        <TextBlock Text="{Binding AppVersion}" Foreground="{DynamicResource TextOnDarkMuted}"
+                                   FontSize="12" />
                     </StackPanel>
 
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
-                        <StackPanel Margin="0,4,0,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                        <StackPanel Margin="0,0,0,8">
+                    <TextBlock Text="منوی اصلی" Foreground="{DynamicResource TextOnDarkMuted}" FontSize="11.5"
+                               FontWeight="Medium" Margin="26,0,0,8" />
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" IsChecked="True"
                                  Command="{Binding NavigateCommand}" CommandParameter="dashboard">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconDashboard}" Width="18" Height="18" Stretch="Uniform"
+                            <Path Data="{StaticResource IconDashboard}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                            <TextBlock Text="داشبورد" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="داشبورد" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
@@ -199,10 +195,10 @@
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource IconReminder}" Width="18" Height="18" Stretch="Uniform"
                                       Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                                <TextBlock Text="یادآورها" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock Text="یادآورها" Margin="12,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                             <!-- نشان تعداد یادآورهای امروز -->
-                            <Border Background="#E76F51" CornerRadius="9" Height="18" MinWidth="18"
+                            <Border Background="{DynamicResource SecondaryBrush}" CornerRadius="9" Height="18" MinWidth="18"
                                     HorizontalAlignment="Left" VerticalAlignment="Center" Padding="4,0"
                                     Visibility="{Binding DueReminderCount, Converter={x:Static conv:PositiveCountToVisibilityConverter.Instance}}">
                                 <TextBlock Text="{Binding DueReminderCount}" FontSize="10" FontWeight="Bold"
@@ -214,72 +210,72 @@
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="employees">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconEmployees}" Width="18" Height="18" Stretch="Uniform"
+                            <Path Data="{StaticResource IconEmployees}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                            <TextBlock Text="کارکنان" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="کارکنان" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="onboarding">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconOnboard}" Width="18" Height="18" Stretch="Uniform"
+                            <Path Data="{StaticResource IconOnboard}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                            <TextBlock Text="پذیرش نیروی جدید" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="پذیرش نیروی جدید" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="issue">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconIssue}" Width="18" Height="18" Stretch="Uniform"
+                            <Path Data="{StaticResource IconIssue}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                            <TextBlock Text="صدور نامه" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="صدور نامه" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="history">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconHistory}" Width="18" Height="18" Stretch="Uniform"
+                            <Path Data="{StaticResource IconHistory}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                            <TextBlock Text="سوابق نامه‌ها" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="سوابق نامه‌ها" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="templates">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconTemplates}" Width="18" Height="18" Stretch="Uniform"
+                            <Path Data="{StaticResource IconTemplates}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                            <TextBlock Text="قالب‌ها" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="قالب‌ها" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="statistics">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconStats}" Width="18" Height="18" Stretch="Uniform"
+                            <Path Data="{StaticResource IconStats}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                            <TextBlock Text="آمار و نمودارها" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="آمار و نمودارها" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="advancedsearch">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconSearch}" Width="18" Height="18" Stretch="Uniform"
+                            <Path Data="{StaticResource IconSearch}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                            <TextBlock Text="جستجوی پیشرفته" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="جستجوی پیشرفته" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="settings">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconSettings}" Width="18" Height="18" Stretch="Uniform"
+                            <Path Data="{StaticResource IconSettings}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                            <TextBlock Text="تنظیمات" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="تنظیمات" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
                         </StackPanel>
@@ -290,10 +286,10 @@
             <!-- ناحیه محتوا -->
             <DockPanel Grid.Column="1">
                 <!-- محتوای صفحه -->
-            <DockPanel Margin="24,18,24,20">
-                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <DockPanel Margin="32,26,32,20">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">
                     <TextBlock Text="{Binding CurrentPage.Title}" Style="{StaticResource TextTitle}" />
-                    <TextBlock Text="{Binding CurrentPage.Subtitle}" Style="{StaticResource TextSubtitle}" />
+                    <TextBlock Text="{Binding CurrentPage.Subtitle}" Style="{StaticResource TextSubtitle}" FontSize="13" />
                 </StackPanel>
 
                 <Border DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="0,8,0,0"
