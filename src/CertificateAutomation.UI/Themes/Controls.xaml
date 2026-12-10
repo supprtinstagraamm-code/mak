@@ -60,7 +60,7 @@
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Sel" Property="Opacity" Value="1" />
-                            <Setter Property="Foreground" Value="#FFFFFF" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextOnPrimary}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                             <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
                         </Trigger>
@@ -160,9 +160,9 @@
     <!-- دکمهٔ «خروج» نوار بالا: حاشیه‌دار و آرام، با hover قرمز -->
     <Style x:Key="HeaderExitButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
-        <Setter Property="Foreground" Value="#FFD9D4" />
-        <Setter Property="Background" Value="#26B4332A" />
-        <Setter Property="BorderBrush" Value="#66E0675C" />
+        <Setter Property="Foreground" Value="{DynamicResource HeaderExitForeground}" />
+        <Setter Property="Background" Value="{DynamicResource HeaderExitBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource HeaderExitBorder}" />
         <Setter Property="Padding" Value="16,8" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Focusable" Value="False" />

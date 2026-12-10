@@ -65,6 +65,11 @@
     <SolidColorBrush x:Key="InfoBrush"           Color="#2E6A9E" />
     <SolidColorBrush x:Key="InfoSoftBrush"       Color="#E5EFF8" />
 
+    <!-- دکمهٔ خروج نوار بالا -->
+    <SolidColorBrush x:Key="HeaderExitForeground" Color="#FFD9D4" />
+    <SolidColorBrush x:Key="HeaderExitBackground" Color="#26B4332A" />
+    <SolidColorBrush x:Key="HeaderExitBorder"     Color="#66E0675C" />
+
     <!-- پردهٔ تیرهٔ پشت پنجره‌های داخلی -->
     <SolidColorBrush x:Key="OverlayBrush"        Color="#661A1410" />
 

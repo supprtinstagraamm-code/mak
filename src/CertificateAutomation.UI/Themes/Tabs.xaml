@@ -9,12 +9,15 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
-                    <DockPanel>
+                    <DockPanel KeyboardNavigation.TabNavigation="Local">
                         <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1">
                             <TabPanel x:Name="HeaderPanel" IsItemsHost="True" Background="Transparent" KeyboardNavigation.TabIndex="1" />
                         </Border>
                         <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"
-                                          Margin="{TemplateBinding Padding}" />
+                                          Margin="{TemplateBinding Padding}"
+                                          KeyboardNavigation.TabIndex="2"
+                                          KeyboardNavigation.TabNavigation="Local"
+                                          KeyboardNavigation.DirectionalNavigation="Contained" />
                     </DockPanel>
                 </ControlTemplate>
             </Setter.Value>

@@ -112,5 +112,8 @@
     </Style>
 
     <!-- دکمه‌های بدون Style صریح همان ظاهر ثانویه را می‌گیرند -->
-    <Style TargetType="Button" BasedOn="{StaticResource GhostButton}" />
+    <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+        <!-- ارتفاع صریح دکمه‌های کوچک صفحه‌ها (مثل −/+) حفظ شود -->
+        <Setter Property="MinHeight" Value="0" />
+    </Style>
 </ResourceDictionary>
