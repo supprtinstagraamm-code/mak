@@ -181,7 +181,7 @@
                             Visibility="{Binding HasData, Converter={StaticResource BoolVis}}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="جدول داده"
-                                       Style="{StaticResource TextBase}" FontWeight="SemiBold"
+                                       Style="{StaticResource TextHeading}"
                                        Margin="0,0,0,8" />
                             <DataGrid ItemsSource="{Binding TableRows}" AutoGenerateColumns="False"
                                       IsReadOnly="True" HeadersVisibility="Column"

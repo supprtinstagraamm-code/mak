@@ -103,7 +103,7 @@
         </DockPanel>
 
         <!-- پنل شناور افزودن/ویرایش -->
-        <Border Background="#66000000" Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolVis}}">
+        <Border Background="{DynamicResource OverlayBrush}" Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolVis}}">
             <Border Style="{StaticResource Card}" Width="420" MaxHeight="420"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>

@@ -10,9 +10,25 @@
 
         <!-- کارت آماری -->
         <Style x:Key="StatValue" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
-            <Setter Property="FontSize" Value="28" />
+            <Setter Property="FontSize" Value="26" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        </Style>
+
+        <!-- کاشی آیکون کارت آماری -->
+        <Style x:Key="StatIconTile" TargetType="Border">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="46" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,14,0" />
+        </Style>
+        <Style x:Key="StatIcon" TargetType="Path">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Fill" Value="{DynamicResource PrimaryBrush}" />
         </Style>
     </UserControl.Resources>
 
@@ -32,35 +48,55 @@
                 <!-- ردیف کارت‌های آماری -->
                 <UniformGrid Columns="4" Margin="0,0,0,4">
                     <Border Style="{StaticResource Card}" Margin="0,0,12,12">
-                        <StackPanel>
-                            <TextBlock Text="نامه‌های امروز" Style="{StaticResource TextSubtitle}" />
-                            <TextBlock Style="{StaticResource StatValue}" Margin="0,6,0,0"
-                                       Text="{Binding TodayCount, Converter={StaticResource Fa}}" />
-                        </StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Style="{StaticResource StatIconTile}" Background="{DynamicResource PrimarySoftBrush}">
+                                <Path Data="{StaticResource IconIssue}" Style="{StaticResource StatIcon}" Fill="{DynamicResource PrimaryBrush}" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="نامه‌های امروز" Style="{StaticResource TextSubtitle}" />
+                                <TextBlock Style="{StaticResource StatValue}" Margin="0,4,0,0"
+                                           Text="{Binding TodayCount, Converter={StaticResource Fa}}" />
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
 
                     <Border Style="{StaticResource Card}" Margin="0,0,12,12">
-                        <StackPanel>
-                            <TextBlock Text="نامه‌های این ماه" Style="{StaticResource TextSubtitle}" />
-                            <TextBlock Style="{StaticResource StatValue}" Margin="0,6,0,0"
-                                       Text="{Binding MonthCount, Converter={StaticResource Fa}}" />
-                        </StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Style="{StaticResource StatIconTile}" Background="{DynamicResource PrimarySoftBrush}">
+                                <Path Data="{StaticResource IconHistory}" Style="{StaticResource StatIcon}" Fill="{DynamicResource PrimaryBrush}" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="نامه‌های این ماه" Style="{StaticResource TextSubtitle}" />
+                                <TextBlock Style="{StaticResource StatValue}" Margin="0,4,0,0"
+                                           Text="{Binding MonthCount, Converter={StaticResource Fa}}" />
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
 
                     <Border Style="{StaticResource Card}" Margin="0,0,12,12">
-                        <StackPanel>
-                            <TextBlock Text="آخرین شماره نامه" Style="{StaticResource TextSubtitle}" />
-                            <TextBlock Style="{StaticResource StatValue}" FontSize="22" Margin="0,8,0,0"
-                                       Text="{Binding LastLetterNumber, Converter={StaticResource Fa}}" />
-                        </StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Style="{StaticResource StatIconTile}" Background="{DynamicResource SecondarySoftBrush}">
+                                <Path Data="{StaticResource IconFile}" Style="{StaticResource StatIcon}" Fill="{DynamicResource SecondaryBrush}" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="آخرین شماره نامه" Style="{StaticResource TextSubtitle}" />
+                                <TextBlock Style="{StaticResource StatValue}" FontSize="22" Margin="0,4,0,0"
+                                           Text="{Binding LastLetterNumber, Converter={StaticResource Fa}}" />
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
 
                     <Border Style="{StaticResource Card}" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="تعداد افراد ثبت‌شده" Style="{StaticResource TextSubtitle}" />
-                            <TextBlock Style="{StaticResource StatValue}" Margin="0,6,0,0"
-                                       Text="{Binding EmployeeCount, Converter={StaticResource Fa}}" />
-                        </StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Style="{StaticResource StatIconTile}" Background="{DynamicResource SecondarySoftBrush}">
+                                <Path Data="{StaticResource IconEmployees}" Style="{StaticResource StatIcon}" Fill="{DynamicResource SecondaryBrush}" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="تعداد افراد ثبت‌شده" Style="{StaticResource TextSubtitle}" />
+                                <TextBlock Style="{StaticResource StatValue}" Margin="0,4,0,0"
+                                           Text="{Binding EmployeeCount, Converter={StaticResource Fa}}" />
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
                 </UniformGrid>
 
@@ -74,8 +110,7 @@
                     <!-- یادآورهای این ماه -->
                     <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0">
                         <StackPanel>
-                            <TextBlock Text="یادآورهای این ماه" Style="{StaticResource TextBase}"
-                                       FontWeight="SemiBold" FontSize="14" Margin="0,0,0,8" />
+                            <TextBlock Text="یادآورهای این ماه" Style="{StaticResource TextHeading}" Margin="0,0,0,8" />
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding PendingReminderCount, Converter={StaticResource Fa}}"
                                            FontSize="24" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
@@ -94,8 +129,7 @@
                     <!-- آمار سریع پرسنل -->
                     <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0">
                         <StackPanel>
-                            <TextBlock Text="نگاه سریع به پرسنل" Style="{StaticResource TextBase}"
-                                       FontWeight="SemiBold" FontSize="14" Margin="0,0,0,8" />
+                            <TextBlock Text="نگاه سریع به پرسنل" Style="{StaticResource TextHeading}" Margin="0,0,0,8" />
                             <ItemsControl ItemsSource="{Binding QuickStats}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -118,8 +152,7 @@
                 <!-- آخرین فعالیت‌ها -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="آخرین نامه‌های صادرشده" Style="{StaticResource TextBase}"
-                                   FontWeight="SemiBold" FontSize="14" Margin="0,0,0,10" />
+                        <TextBlock Text="آخرین نامه‌های صادرشده" Style="{StaticResource TextHeading}" Margin="0,0,0,10" />
 
                         <DataGrid ItemsSource="{Binding RecentLetters}" AutoGenerateColumns="False"
                                   IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal"

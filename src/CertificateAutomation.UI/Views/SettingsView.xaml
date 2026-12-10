@@ -36,7 +36,7 @@
                 <!-- اطلاعات شرکت -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="اطلاعات شرکت" Style="{StaticResource TextBase}" FontWeight="SemiBold" Margin="0,0,0,10" />
+                        <TextBlock Text="اطلاعات شرکت" Style="{StaticResource TextHeading}" Margin="0,0,0,10" />
                         <TextBlock Text="نام شرکت" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding CompanyName}" Margin="0,0,0,10" />
                         <TextBlock Text="مسیر لوگو" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
@@ -51,7 +51,7 @@
                 <!-- مسیرها -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="مسیرها" Style="{StaticResource TextBase}" FontWeight="SemiBold" Margin="0,0,0,10" />
+                        <TextBlock Text="مسیرها" Style="{StaticResource TextHeading}" Margin="0,0,0,10" />
 
                         <TextBlock Text="فایل Excel کارکنان" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
                         <Grid Margin="0,0,0,10">
@@ -86,7 +86,7 @@
                 <!-- چاپ و شماره -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="چاپ و شماره‌گذاری" Style="{StaticResource TextBase}" FontWeight="SemiBold" Margin="0,0,0,10" />
+                        <TextBlock Text="چاپ و شماره‌گذاری" Style="{StaticResource TextHeading}" Margin="0,0,0,10" />
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,10,0">
@@ -118,7 +118,7 @@
                 <!-- نمایش -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="نمایش" Style="{StaticResource TextBase}" FontWeight="SemiBold" Margin="0,0,0,10" />
+                        <TextBlock Text="نمایش" Style="{StaticResource TextHeading}" Margin="0,0,0,10" />
                         <CheckBox Content="نمایش ارقام به‌صورت فارسی" IsChecked="{Binding UsePersianDigits}"
                                   FontFamily="{DynamicResource AppFont}" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,8" />
                         <CheckBox Content="ذخیرهٔ خودکار خروجی PDF هنگام صدور" IsChecked="{Binding ArchivePdfEnabled}"
@@ -133,7 +133,7 @@
                 <!-- نسخهٔ پشتیبان -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="نسخهٔ پشتیبان" Style="{StaticResource TextBase}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="نسخهٔ پشتیبان" Style="{StaticResource TextHeading}" Margin="0,0,0,4" />
                         <TextBlock Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,0,0,10"
                                    Text="نسخهٔ پشتیبان شامل پایگاه داده، تنظیمات و قالب‌ها در یک فایل ZIP است." />
                         <StackPanel Orientation="Horizontal">
@@ -146,7 +146,7 @@
                 <!-- ابزارهای مدیر -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="ابزارهای مدیر" Style="{StaticResource TextBase}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="ابزارهای مدیر" Style="{StaticResource TextHeading}" Margin="0,0,0,4" />
                         <TextBlock Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,0,0,10"
                                    Text="لاگ فعالیت‌ها فقط از همین‌جا قابل مشاهده است. نام توسعه‌دهندگان با رمز مخصوص ثبت می‌شود و در پایین برنامه نمایش داده می‌شود." />
                         <StackPanel Orientation="Horizontal">

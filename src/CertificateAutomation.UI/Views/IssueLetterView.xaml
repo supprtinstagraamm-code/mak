@@ -155,6 +155,8 @@
                                   HorizontalGridLinesBrush="{DynamicResource BorderBrushSoft}">
                             <DataGrid.Columns>
                                 <DataGridCheckBoxColumn Header="انتخاب" Width="60"
+                                                        ElementStyle="{StaticResource GridCheckBoxDisplay}"
+                                                        EditingElementStyle="{StaticResource GridCheckBoxEditing}"
                                                         Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" />
                                 <DataGridTextColumn Header="نام" Width="*" IsReadOnly="True" Binding="{Binding FullName}" />
                                 <DataGridTextColumn Header="کد ملی" Width="130" IsReadOnly="True"
@@ -225,20 +227,17 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="شخص" Style="{StaticResource TextSubtitle}"
                                            Visibility="{Binding BulkMode, Converter={x:Static conv:InverseBoolToVisibilityConverter.Instance}}" />
-                                <TextBlock Text="{Binding SelectedEmployee.FullName}" Style="{StaticResource TextBase}"
-                                           FontWeight="SemiBold" FontSize="14" Margin="0,2,0,0"
+                                <TextBlock Text="{Binding SelectedEmployee.FullName}" Style="{StaticResource TextHeading}" Margin="0,2,0,0"
                                            Visibility="{Binding BulkMode, Converter={x:Static conv:InverseBoolToVisibilityConverter.Instance}}" />
 
                                 <TextBlock Text="تعداد افراد (چاپ گروهی)" Style="{StaticResource TextSubtitle}"
                                            Visibility="{Binding BulkMode, Converter={StaticResource BoolVis}}" />
-                                <TextBlock Text="{Binding BulkSelectedCount, Converter={StaticResource Fa}}" Style="{StaticResource TextBase}"
-                                           FontWeight="SemiBold" FontSize="14" Margin="0,2,0,0"
+                                <TextBlock Text="{Binding BulkSelectedCount, Converter={StaticResource Fa}}" Style="{StaticResource TextHeading}" Margin="0,2,0,0"
                                            Visibility="{Binding BulkMode, Converter={StaticResource BoolVis}}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="قالب" Style="{StaticResource TextSubtitle}" />
-                                <TextBlock Text="{Binding SelectedTemplate.Title}" Style="{StaticResource TextBase}"
-                                           FontWeight="SemiBold" FontSize="14" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding SelectedTemplate.Title}" Style="{StaticResource TextHeading}" Margin="0,2,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" HorizontalAlignment="Left">
                                 <TextBlock Text="شمارهٔ پیشنهادی" Style="{StaticResource TextSubtitle}"
@@ -287,7 +286,7 @@
                             Visibility="{Binding BulkMode, Converter={x:Static conv:InverseBoolToVisibilityConverter.Instance}}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="مقادیر فیلدهای قالب"
-                                       Style="{StaticResource TextBase}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                       Style="{StaticResource TextHeading}" Margin="0,0,0,4" />
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource TextSubtitle}" Margin="0,0,0,10"
                                        Text="این مقادیر در نامه جایگزین می‌شوند. فیلدهای خالی را می‌توانید همین‌جا وارد کنید." />
                             <DataGrid ItemsSource="{Binding Fields}" AutoGenerateColumns="False"
@@ -312,7 +311,7 @@
                             Visibility="{Binding BulkMode, Converter={StaticResource BoolVis}}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="فهرست افراد انتخاب‌شده"
-                                       Style="{StaticResource TextBase}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                       Style="{StaticResource TextHeading}" Margin="0,0,0,4" />
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource TextSubtitle}" Margin="0,0,0,10"
                                        Text="فیلدها فقط از اطلاعات هر فرد (Excel) پر می‌شوند؛ ویرایش دستی تک‌تک برای گروه امکان‌پذیر نیست." />
                             <DataGrid ItemsSource="{Binding BulkEmployees}" AutoGenerateColumns="False"
@@ -322,6 +321,7 @@
                                       HorizontalGridLinesBrush="{DynamicResource BorderBrushSoft}">
                                 <DataGrid.Columns>
                                     <DataGridCheckBoxColumn Header="انتخاب" Width="60" IsReadOnly="True"
+                                                            ElementStyle="{StaticResource GridCheckBoxDisplay}"
                                                             Binding="{Binding IsSelected}" />
                                     <DataGridTextColumn Header="نام" Width="*" Binding="{Binding FullName}" />
                                     <DataGridTextColumn Header="کد ملی" Width="130"
@@ -356,8 +356,7 @@
                     <!-- چاپگر و گزینه‌های چاپ -->
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="چاپ و خروجی" Style="{StaticResource TextBase}"
-                                       FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <TextBlock Text="چاپ و خروجی" Style="{StaticResource TextHeading}" Margin="0,0,0,10" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />

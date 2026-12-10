@@ -105,7 +105,7 @@
     </Style>
 
     <!-- ===== چک‌باکس: علامت تیک جهت ثابت (چپ‌به‌راست) دارد تا در چیدمان راست‌به‌چپ برعکس نمایش داده نشود ===== -->
-    <Style TargetType="CheckBox">
+    <Style x:Key="AppCheckBox" TargetType="CheckBox">
         <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
@@ -160,6 +160,20 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <Style TargetType="CheckBox" BasedOn="{StaticResource AppCheckBox}" />
+
+    <!-- چک‌باکس داخل ستون‌های DataGridCheckBoxColumn؛ رفتار پیش‌فرض ستون (نمایش غیرقابل‌کلیک، ویرایش با کلیک) حفظ شده است -->
+    <Style x:Key="GridCheckBoxDisplay" TargetType="CheckBox" BasedOn="{StaticResource AppCheckBox}">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style x:Key="GridCheckBoxEditing" TargetType="CheckBox" BasedOn="{StaticResource AppCheckBox}">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- ===== راهنمای شناور ===== -->

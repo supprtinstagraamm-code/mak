@@ -75,8 +75,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <!-- دسته‌بندی قابل ویرایش -->
-                        <TextBlock Text="دستهٔ این قالب" Style="{StaticResource TextBase}"
-                                   FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="دستهٔ این قالب" Style="{StaticResource TextHeading}" Margin="0,0,0,4" />
                         <TextBlock Style="{StaticResource TextSubtitle}" Margin="0,0,0,8" TextWrapping="Wrap"
                                    Text="می‌توانید از فهرست انتخاب کنید یا دستهٔ کاملاً جدیدی تایپ کنید." />
                         <Grid Margin="0,0,0,14">
@@ -96,8 +95,7 @@
                         <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,0,14" />
 
                         <!-- فیلدهای شناسایی‌شدهٔ این قالب -->
-                        <TextBlock Text="فیلدهای این قالب" Style="{StaticResource TextBase}"
-                                   FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="فیلدهای این قالب" Style="{StaticResource TextHeading}" Margin="0,0,0,4" />
                         <TextBlock Style="{StaticResource TextSubtitle}" Margin="0,0,0,8" TextWrapping="Wrap"
                                    Text="این کلیدها در فایل Word یافت شده‌اند و هنگام صدور با مقدار واقعی جایگزین می‌شوند." />
                         <ItemsControl ItemsSource="{Binding SelectedPlaceholders}" Margin="0,0,0,14">
@@ -119,8 +117,7 @@
                         <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,0,14" />
 
                         <!-- همهٔ فیلدهای در دسترس از Excel -->
-                        <TextBlock Text="فیلدهای در دسترس (از Excel)" Style="{StaticResource TextBase}"
-                                   FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="فیلدهای در دسترس (از Excel)" Style="{StaticResource TextHeading}" Margin="0,0,0,4" />
                         <TextBlock Style="{StaticResource TextSubtitle}" Margin="0,0,0,8" TextWrapping="Wrap"
                                    Text="روی هر فیلد کلیک کنید تا کپی شود، سپس در فایل Word بچسبانید." />
                         <ItemsControl ItemsSource="{Binding AvailableFields}">
