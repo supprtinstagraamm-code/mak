@@ -2,123 +2,20 @@ main title=سامانه اتوماسیون صدور گواهی bounds={X=-8,Y=-8
 shot out\shots\01-dashboard.png
 shot out\shots\02-dashboard-hover-nav.png
 shot out\shots\03-employees-empty.png
-modal [import] title=انتخاب فایل Excel کارکنان
+modal [import] title=نتیجه بارگذاری
 shot out\shots\04-import-dialog.png
-modal [import] title=انتخاب فایل Excel کارکنان
-shot out\shots\05-import-dialog.png
-modal [import] title=انتخاب فایل Excel کارکنان
-shot out\shots\06-import-dialog.png
-modal [import] title=انتخاب فایل Excel کارکنان
-shot out\shots\07-import-dialog.png
-modal [import] title=انتخاب فایل Excel کارکنان
-shot out\shots\08-import-dialog.png
-modal [import] title=انتخاب فایل Excel کارکنان
-shot out\shots\09-import-dialog.png
-shot out\shots\10-employees-grid.png
-modal [onboarding] title=انتخاب فایل Excel کارکنان
-shot out\shots\11-onboarding-dialog.png
-modal [onboarding] title=انتخاب فایل Excel کارکنان
-shot out\shots\12-onboarding-dialog.png
-modal [onboarding] title=انتخاب فایل Excel کارکنان
-shot out\shots\13-onboarding-dialog.png
-modal [onboarding] title=انتخاب فایل Excel کارکنان
-shot out\shots\14-onboarding-dialog.png
-modal [onboarding] title=انتخاب فایل Excel کارکنان
-shot out\shots\15-onboarding-dialog.png
-modal [onboarding] title=انتخاب فایل Excel کارکنان
-shot out\shots\16-onboarding-dialog.png
-shot out\shots\17-onboarding.png
-modal [issue-letter] title=انتخاب فایل Excel کارکنان
-shot out\shots\18-issue-letter-dialog.png
-modal [issue-letter] title=انتخاب فایل Excel کارکنان
-shot out\shots\19-issue-letter-dialog.png
-modal [issue-letter] title=انتخاب فایل Excel کارکنان
-shot out\shots\20-issue-letter-dialog.png
-modal [issue-letter] title=انتخاب فایل Excel کارکنان
-shot out\shots\21-issue-letter-dialog.png
-modal [issue-letter] title=انتخاب فایل Excel کارکنان
-shot out\shots\22-issue-letter-dialog.png
-modal [issue-letter] title=انتخاب فایل Excel کارکنان
-shot out\shots\23-issue-letter-dialog.png
-shot out\shots\24-issue-letter.png
-modal [history] title=انتخاب فایل Excel کارکنان
-shot out\shots\25-history-dialog.png
-modal [history] title=انتخاب فایل Excel کارکنان
-shot out\shots\26-history-dialog.png
-modal [history] title=انتخاب فایل Excel کارکنان
-shot out\shots\27-history-dialog.png
-modal [history] title=انتخاب فایل Excel کارکنان
-shot out\shots\28-history-dialog.png
-modal [history] title=انتخاب فایل Excel کارکنان
-shot out\shots\29-history-dialog.png
-modal [history] title=انتخاب فایل Excel کارکنان
-shot out\shots\30-history-dialog.png
-shot out\shots\31-history.png
-modal [templates] title=انتخاب فایل Excel کارکنان
-shot out\shots\32-templates-dialog.png
-modal [templates] title=انتخاب فایل Excel کارکنان
-shot out\shots\33-templates-dialog.png
-modal [templates] title=انتخاب فایل Excel کارکنان
-shot out\shots\34-templates-dialog.png
-modal [templates] title=انتخاب فایل Excel کارکنان
-shot out\shots\35-templates-dialog.png
-modal [templates] title=انتخاب فایل Excel کارکنان
-shot out\shots\36-templates-dialog.png
-modal [templates] title=انتخاب فایل Excel کارکنان
-shot out\shots\37-templates-dialog.png
-shot out\shots\38-templates.png
-modal [statistics] title=انتخاب فایل Excel کارکنان
-shot out\shots\39-statistics-dialog.png
-modal [statistics] title=انتخاب فایل Excel کارکنان
-shot out\shots\40-statistics-dialog.png
-modal [statistics] title=انتخاب فایل Excel کارکنان
-shot out\shots\41-statistics-dialog.png
-modal [statistics] title=انتخاب فایل Excel کارکنان
-shot out\shots\42-statistics-dialog.png
-modal [statistics] title=انتخاب فایل Excel کارکنان
-shot out\shots\43-statistics-dialog.png
-modal [statistics] title=انتخاب فایل Excel کارکنان
-shot out\shots\44-statistics-dialog.png
-shot out\shots\45-statistics.png
-modal [advanced-search] title=انتخاب فایل Excel کارکنان
-shot out\shots\46-advanced-search-dialog.png
-modal [advanced-search] title=انتخاب فایل Excel کارکنان
-shot out\shots\47-advanced-search-dialog.png
-modal [advanced-search] title=انتخاب فایل Excel کارکنان
-shot out\shots\48-advanced-search-dialog.png
-modal [advanced-search] title=انتخاب فایل Excel کارکنان
-shot out\shots\49-advanced-search-dialog.png
-modal [advanced-search] title=انتخاب فایل Excel کارکنان
-shot out\shots\50-advanced-search-dialog.png
-modal [advanced-search] title=انتخاب فایل Excel کارکنان
-shot out\shots\51-advanced-search-dialog.png
-shot out\shots\52-advanced-search.png
-modal [reminders] title=انتخاب فایل Excel کارکنان
-shot out\shots\53-reminders-dialog.png
-modal [reminders] title=انتخاب فایل Excel کارکنان
-shot out\shots\54-reminders-dialog.png
-modal [reminders] title=انتخاب فایل Excel کارکنان
-shot out\shots\55-reminders-dialog.png
-modal [reminders] title=انتخاب فایل Excel کارکنان
-shot out\shots\56-reminders-dialog.png
-modal [reminders] title=انتخاب فایل Excel کارکنان
-shot out\shots\57-reminders-dialog.png
-modal [reminders] title=انتخاب فایل Excel کارکنان
-shot out\shots\58-reminders-dialog.png
-shot out\shots\59-reminders.png
-shot out\shots\60-login-dialog.png
-modal [after-login] title=انتخاب فایل Excel کارکنان
-shot out\shots\61-after-login-dialog.png
-modal [after-login] title=انتخاب فایل Excel کارکنان
-shot out\shots\62-after-login-dialog.png
-modal [after-login] title=انتخاب فایل Excel کارکنان
-shot out\shots\63-after-login-dialog.png
-modal [after-login] title=انتخاب فایل Excel کارکنان
-shot out\shots\64-after-login-dialog.png
-modal [after-login] title=انتخاب فایل Excel کارکنان
-shot out\shots\65-after-login-dialog.png
-modal [after-login] title=انتخاب فایل Excel کارکنان
-shot out\shots\66-after-login-dialog.png
-shot out\shots\67-settings-top.png
-shot out\shots\68-settings-bottom.png
-shot out\shots\69-numberstamp-screen.png
+modal [import] title=هماهنگ‌سازی با فایل جدید
+shot out\shots\05-employees-grid.png
+shot out\shots\06-onboarding.png
+shot out\shots\07-onboarding-files.png
+shot out\shots\08-onboarding-records.png
+shot out\shots\09-issue-letter.png
+shot out\shots\10-issue-letter-selected.png
+shot out\shots\11-history.png
+shot out\shots\12-templates.png
+shot out\shots\13-statistics.png
+shot out\shots\14-advanced-search.png
+shot out\shots\15-reminders.png
+shot out\shots\16-settings-top.png
+shot out\shots\17-settings-bottom.png
+shot out\shots\18-numberstamp-screen.png
