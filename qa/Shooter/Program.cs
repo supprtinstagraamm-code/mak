@@ -149,8 +149,7 @@ Step("settings", () =>
         DismissModals("after-login");
     }
     Shot("settings-top", main);
-    var sv = main.FindFirstDescendant(cf => cf.ByControlType(ControlType.Pane).And(cf.ByClassName("ScrollViewer")));
-    Mouse.MoveTo(main.BoundingRectangle.Center());
+    var r = main.BoundingRectangle; Mouse.MoveTo(new System.Drawing.Point(r.X + r.Width / 2, r.Y + r.Height / 2));
     for (var i = 0; i < 25; i++) { Mouse.Scroll(-3); Thread.Sleep(40); }
     Shot("settings-bottom", main);
 });

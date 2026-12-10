@@ -57,7 +57,7 @@ jobs:
         run: |
           $exe = Resolve-Path app\src\CertificateAutomation.UI\bin\Release\net8.0-windows\CertificateAutomation.exe
           $stamp = Resolve-Path app\src\CertificateAutomation.NumberStamp\bin\Release\net8.0-windows\NumberStamp.exe
-          dotnet run --project qa-src\qa\Shooter -c Release -- $exe app\SampleData\Employees.xlsx out\shots $stamp
+          dotnet run --project qa-src\qa\Shooter -c Release -- $exe app\SampleData\Employees.xlsx out\shots $stamp *>&1 | Tee-Object -FilePath out\shooter-console.log
 
       - name: Push results to ui-qa-shots
         shell: bash
