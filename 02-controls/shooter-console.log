@@ -1,0 +1,21 @@
+main title=سامانه اتوماسیون صدور گواهی bounds={X=-8,Y=-8,Width=1616,Height=868}
+shot out\shots\01-dashboard.png
+shot out\shots\02-dashboard-hover-nav.png
+shot out\shots\03-employees-empty.png
+shot out\shots\04-employees-grid.png
+modal [onboarding] title=نتیجه بارگذاری
+shot out\shots\05-onboarding-dialog.png
+modal [onboarding] title=هماهنگ‌سازی با فایل جدید
+shot out\shots\06-onboarding.png
+shot out\shots\07-onboarding-textbox-focus.png
+shot out\shots\08-issue-letter.png
+shot out\shots\09-issue-letter-selected.png
+shot out\shots\10-history.png
+shot out\shots\11-templates.png
+shot out\shots\12-statistics.png
+shot out\shots\13-advanced-search.png
+shot out\shots\14-reminders.png
+shot out\shots\15-login-dialog.png
+shot out\shots\16-settings-top.png
+shot out\shots\17-settings-bottom.png
+shot out\shots\18-numberstamp-screen.png
