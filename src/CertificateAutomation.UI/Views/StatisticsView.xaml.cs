@@ -127,12 +127,13 @@ public partial class StatisticsView : UserControl
     // ---------- پالت رنگ ----------
     private static readonly Color[] Palette =
     {
-        Color.FromRgb(0x1E, 0x3A, 0x5F), Color.FromRgb(0x0E, 0x7C, 0x86),
-        Color.FromRgb(0xE8, 0x8B, 0x2F), Color.FromRgb(0x6A, 0x4C, 0x93),
-        Color.FromRgb(0x2A, 0x9D, 0x8F), Color.FromRgb(0xE7, 0x6F, 0x51),
-        Color.FromRgb(0x45, 0x7B, 0x9D), Color.FromRgb(0x8A, 0xB1, 0x7D),
-        Color.FromRgb(0xC1, 0x44, 0x53), Color.FromRgb(0xF4, 0xA2, 0x61),
-        Color.FromRgb(0x3D, 0x5A, 0x80), Color.FromRgb(0xEE, 0x6C, 0x4D)
+        // هماهنگ با پالت طراحی جدید (سبزآبی + کهربایی + رنگ‌های خاکی ملایم)
+        Color.FromRgb(0x0F, 0x76, 0x6E), Color.FromRgb(0xC7, 0x7D, 0x1A),
+        Color.FromRgb(0x4A, 0x6F, 0xA5), Color.FromRgb(0xB5, 0x55, 0x3C),
+        Color.FromRgb(0x6E, 0x9E, 0x75), Color.FromRgb(0x7A, 0x5C, 0x8E),
+        Color.FromRgb(0x3F, 0xA6, 0x9B), Color.FromRgb(0xD9, 0xA7, 0x5A),
+        Color.FromRgb(0x5E, 0x7C, 0x8A), Color.FromRgb(0xC2, 0x66, 0x7A),
+        Color.FromRgb(0x8C, 0x8A, 0x3E), Color.FromRgb(0x1F, 0x4F, 0x4B)
     };
 
     private static Brush BrushAt(int i)
@@ -642,7 +643,7 @@ public partial class StatisticsView : UserControl
             {
                 X1 = MapX(minX), Y1 = MapY(Math.Clamp(y1, minY, maxY)),
                 X2 = MapX(maxX), Y2 = MapY(Math.Clamp(y2, minY, maxY)),
-                Stroke = new SolidColorBrush(Color.FromRgb(0xC1, 0x44, 0x53)),
+                Stroke = new SolidColorBrush(Color.FromRgb(0xB4, 0x33, 0x2A)),
                 StrokeThickness = 2.5,
                 StrokeDashArray = new DoubleCollection { 6, 4 },
                 ToolTip = "خط روند (رگرسیون خطی)"
