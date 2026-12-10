@@ -31,7 +31,7 @@
             <Border DockPanel.Dock="Top" Margin="0,0,0,12">
                 <Grid>
                     <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource TextSubtitle}"
-                               Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"
+                               Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="150,0,0,0"
                                Visibility="{Binding StatusMessage, Converter={StaticResource NullVis}}" />
                     <Button Content="+ یادآور جدید" Style="{StaticResource PrimaryButton}"
                             HorizontalAlignment="Left" Command="{Binding OpenNewEditorCommand}" />
