@@ -92,8 +92,9 @@ Step("employees-import", () =>
     Keyboard.Type(excel);
     Thread.Sleep(600);
     Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN);
-    Thread.Sleep(6000);
-    DismissModals("import");
+    // صبر تا پیام نتیجهٔ بارگذاری (حداکثر ۴۵ ثانیه) و بستن پیام‌های پشت‌سرهم
+    for (var w = 0; w < 45 && main.ModalWindows.Length == 0; w++) Thread.Sleep(1000);
+    for (var w = 0; w < 4; w++) { DismissModals("import"); Thread.Sleep(2500); }
     Thread.Sleep(3000);
     // جابه‌جایی برای بارگذاری دوبارهٔ فهرست
     Nav("داشبورد"); Nav("کارکنان");
