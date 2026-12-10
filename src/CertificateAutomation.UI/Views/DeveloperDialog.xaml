@@ -1,0 +1,39 @@
+<Window x:Class="CertificateAutomation.UI.Views.DeveloperDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="نام توسعه‌دهندگان" Width="520" SizeToContent="Height" MinHeight="380"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        FlowDirection="RightToLeft" FontFamily="{DynamicResource AppFont}"
+        Background="{DynamicResource WindowBackground}">
+    <Border Padding="32,28,32,28">
+        <StackPanel>
+            <TextBlock Text="نام توسعه‌دهندگان" Style="{StaticResource TextTitle}" />
+            <TextBlock Style="{StaticResource TextSubtitle}" Margin="0,0,0,16" TextWrapping="Wrap"
+                       Text="این نام در پایین صفحهٔ اصلی برنامه نمایش داده می‌شود. برای ویرایش، رمز توسعه‌دهنده لازم است." />
+
+            <!-- مرحلهٔ ۱: رمز -->
+            <StackPanel x:Name="PasswordPanel">
+                <TextBlock Text="رمز توسعه‌دهنده" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
+                <PasswordBox x:Name="PasswordBox" Padding="10,10" FontSize="15" MinHeight="42"
+                             FontFamily="{DynamicResource AppFont}" KeyDown="PasswordBox_KeyDown" />
+                <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerBrush}" FontSize="12"
+                           Margin="0,10,0,0" Visibility="Collapsed" Text="رمز نادرست است." />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,18,0,0">
+                    <Button Content="تأیید" Style="{StaticResource PrimaryButton}" Click="Check_Click" IsDefault="True" />
+                    <Button Content="انصراف" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="Cancel_Click" IsCancel="True" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- مرحلهٔ ۲: ویرایش نام‌ها -->
+            <StackPanel x:Name="EditPanel" Visibility="Collapsed">
+                <TextBlock Text="نام‌ها (با ویرگول یا «و» جدا کنید؛ خالی = نمایش داده نشود)" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
+                <TextBox x:Name="NamesBox" Style="{StaticResource AppTextBox}" FontSize="15" MinHeight="90"
+                         AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,18,0,0">
+                    <Button Content="ذخیره" Style="{StaticResource PrimaryButton}" Click="Save_Click" />
+                    <Button Content="انصراف" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="Cancel_Click" />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

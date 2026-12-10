@@ -148,7 +148,7 @@ public class TrayNotificationService : IDisposable
     private void RestoreWindow()
     {
         _window.Show();
-        _window.WindowState = WindowState.Normal;
+        _window.WindowState = WindowState.Maximized;
         _window.Activate();
     }
 

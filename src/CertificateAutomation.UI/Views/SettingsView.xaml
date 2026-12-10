@@ -143,6 +143,20 @@
                     </StackPanel>
                 </Border>
 
+                <!-- ابزارهای مدیر -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="ابزارهای مدیر" Style="{StaticResource TextBase}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                   Text="لاگ فعالیت‌ها فقط از همین‌جا قابل مشاهده است. نام توسعه‌دهندگان با رمز مخصوص ثبت می‌شود و در پایین برنامه نمایش داده می‌شود." />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="مشاهدهٔ لاگ فعالیت‌ها" Style="{StaticResource GhostButton}" Command="{Binding OpenActivityLogCommand}" />
+                            <Button Content="نام توسعه‌دهندگان (با رمز)" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                    Command="{Binding EditDevelopersCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- دکمه‌های پایانی -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,4,0,20">
                     <Button Content="✓ ذخیرهٔ تنظیمات" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />

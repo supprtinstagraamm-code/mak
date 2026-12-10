@@ -102,9 +102,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<StatisticsViewModel>();
         services.AddSingleton<RemindersViewModel>();
         services.AddSingleton<AdvancedSearchViewModel>();
-        services.AddSingleton<ProjectComparisonViewModel>();
         services.AddSingleton<ActivityLogViewModel>();
-        services.AddSingleton<DataQualityViewModel>();
         services.AddSingleton<OnboardingViewModel>();
 
         services.AddSingleton<ShellWindow>();

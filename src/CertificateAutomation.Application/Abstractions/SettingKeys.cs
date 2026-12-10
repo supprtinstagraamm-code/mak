@@ -17,6 +17,7 @@ public static class SettingKeys
     public const string AutoImportOnStartup = "AutoImportOnStartup";
     public const string AdminLockMinutes = "AdminLockMinutes";
     public const string MustChangePassword = "MustChangePassword";
+    public const string DeveloperNames = "DeveloperNames";      // نام توسعه‌دهندگان؛ فقط با رمز ویرایش می‌شود
 
     // --- ابزار شناور ثبت شماره (NumberStamp) ---
     /// <summary>فاصلهٔ دکمهٔ شناور از لبهٔ راست صفحه (پیکسل).</summary>

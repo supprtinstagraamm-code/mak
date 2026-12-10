@@ -26,9 +26,6 @@ public partial class ShellViewModel : ObservableObject
     private readonly RemindersViewModel _reminders;
     private readonly IReminderService _reminderService;
     private readonly AdvancedSearchViewModel _advancedSearch;
-    private readonly ProjectComparisonViewModel _projectComparison;
-    private readonly ActivityLogViewModel _activityLog;
-    private readonly DataQualityViewModel _dataQuality;
     private readonly OnboardingViewModel _onboarding;
 
     public ShellViewModel(
@@ -45,9 +42,6 @@ public partial class ShellViewModel : ObservableObject
         RemindersViewModel reminders,
         IReminderService reminderService,
         AdvancedSearchViewModel advancedSearch,
-        ProjectComparisonViewModel projectComparison,
-        ActivityLogViewModel activityLog,
-        DataQualityViewModel dataQuality,
         OnboardingViewModel onboarding)
     {
         _theme = theme;
@@ -63,25 +57,32 @@ public partial class ShellViewModel : ObservableObject
         _reminders = reminders;
         _reminderService = reminderService;
         _advancedSearch = advancedSearch;
-        _projectComparison = projectComparison;
-        _activityLog = activityLog;
-        _dataQuality = dataQuality;
         _onboarding = onboarding;
 
         // وقتی مدیر تنظیمات (از جمله لوگو) را ذخیره کرد، نوار کناری فوری به‌روز شود.
         _settingsPage.OnSettingsSaved = RefreshHeader;
 
         _currentPage = dashboard;
-        IsDark = theme.IsDark;
     }
 
     [ObservableProperty] private PageViewModelBase _currentPage;
-    [ObservableProperty] private bool _isDark;
 
     /// <summary>تعداد یادآورهایی که روزشان رسیده یا گذشته و هنوز این ماه انجام نشده‌اند.</summary>
     [ObservableProperty] private int _dueReminderCount;
 
     public string CompanyName => _settings.Get(SettingKeys.CompanyName, "شرکت شما");
+
+    /// <summary>نام توسعه‌دهندگان (در تنظیمات و با رمز ثبت می‌شود) برای نمایش در پایین برنامه.</summary>
+    public string DeveloperText
+    {
+        get
+        {
+            var names = _settings.Get(SettingKeys.DeveloperNames).Trim();
+            return names.Length == 0 ? string.Empty : "طراحی و توسعه: " + names;
+        }
+    }
+
+    public bool HasDeveloperText => DeveloperText.Length > 0;
 
     public string AppVersion => "نسخه ۱٫۱٫۰";
 
@@ -107,6 +108,8 @@ public partial class ShellViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CompanyName));
         OnPropertyChanged(nameof(CurrentUserName));
+        OnPropertyChanged(nameof(DeveloperText));
+        OnPropertyChanged(nameof(HasDeveloperText));
 
         var path = _settings.Get(SettingKeys.LogoPath);
         if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
@@ -176,9 +179,6 @@ public partial class ShellViewModel : ObservableObject
             "statistics" => _statistics,
             "reminders" => _reminders,
             "advancedsearch" => _advancedSearch,
-            "projectcomparison" => _projectComparison,
-            "activitylog" => _activityLog,
-            "dataquality" => _dataQuality,
             "onboarding" => _onboarding,
             "settings" => _settingsPage,
             _ => _dashboard
@@ -189,13 +189,6 @@ public partial class ShellViewModel : ObservableObject
         CurrentPage = target;
         await target.OnNavigatedToAsync();
         await RefreshReminderBadgeAsync();
-    }
-
-    [RelayCommand]
-    private async Task ToggleThemeAsync()
-    {
-        await _theme.ToggleAsync();
-        IsDark = _theme.IsDark;
     }
 
     /// <summary>نام کاربر جاری برای نمایش در نوار بالا.</summary>

@@ -26,6 +26,12 @@ public partial class SettingsViewModel : PageViewModelBase
     /// <summary>تابعی که دیالوگ ورود را نمایش می‌دهد (از سوی View تزریق می‌شود).</summary>
     public Func<bool>? ShowLoginDialog { get; set; }
 
+    /// <summary>نمایش پنجرهٔ لاگ فعالیت‌ها (از سوی View تزریق می‌شود).</summary>
+    public Action? ShowActivityLog { get; set; }
+
+    /// <summary>دیالوگ ویرایش نام توسعه‌دهندگان؛ نام فعلی را می‌گیرد و نام جدید (یا null در صورت انصراف) برمی‌گرداند.</summary>
+    public Func<string, string?>? ShowDeveloperDialog { get; set; }
+
     /// <summary>پس از ذخیرهٔ تنظیمات صدا زده می‌شود (مثلاً برای به‌روزرسانی لوگوی نوار کناری).</summary>
     public Action? OnSettingsSaved { get; set; }
 
@@ -174,6 +180,22 @@ public partial class SettingsViewModel : PageViewModelBase
             ShowMessage($"ذخیره با خطا مواجه شد:\n{ex.Message}", "خطا", MessageBoxImage.Error);
         }
         finally { IsBusy = false; }
+    }
+
+    [RelayCommand]
+    private void OpenActivityLog() => ShowActivityLog?.Invoke();
+
+    [RelayCommand]
+    private async Task EditDevelopersAsync()
+    {
+        var current = _settings.Get(SettingKeys.DeveloperNames);
+        var result = ShowDeveloperDialog?.Invoke(current);
+        if (result is null) return;
+
+        await _settings.SetAsync(SettingKeys.DeveloperNames, result);
+        OnSettingsSaved?.Invoke();
+        ShowMessage(result.Length == 0 ? "نام توسعه‌دهندگان حذف شد." : "نام توسعه‌دهندگان ذخیره شد و در پایین برنامه نمایش داده می‌شود.",
+            "توسعه‌دهندگان", MessageBoxImage.Information);
     }
 
     // --- انتخاب مسیرها ---

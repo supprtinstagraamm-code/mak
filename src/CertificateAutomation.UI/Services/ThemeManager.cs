@@ -20,8 +20,7 @@ public class ThemeManager
     public bool IsDark { get; private set; }
 
     /// <summary>اعمال تم ذخیره‌شده هنگام شروع برنامه.</summary>
-    public void ApplySaved()
-        => Apply(string.Equals(_settings.Get(SettingKeys.Theme, "Light"), "Dark", StringComparison.OrdinalIgnoreCase));
+    public void ApplySaved() => Apply(false);
 
     public void Apply(bool dark)
     {
@@ -36,11 +35,5 @@ public class ThemeManager
         var merged = WpfApp.Current.Resources.MergedDictionaries;
         if (merged.Count == 0) merged.Add(dictionary);
         else merged[0] = dictionary;
-    }
-
-    public async Task ToggleAsync()
-    {
-        Apply(!IsDark);
-        await _settings.SetAsync(SettingKeys.Theme, IsDark ? "Dark" : "Light");
     }
 }

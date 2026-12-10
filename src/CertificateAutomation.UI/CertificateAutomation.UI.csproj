@@ -41,5 +41,6 @@
     <Resource Include="Assets\Fonts\*.ttf" />
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\app.png" />
+    <Resource Include="Assets\mark.png" />
   </ItemGroup>
 </Project>
