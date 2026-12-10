@@ -94,6 +94,9 @@ Step("employees-import", () =>
     Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN);
     Thread.Sleep(6000);
     DismissModals("import");
+    Thread.Sleep(3000);
+    // جابه‌جایی برای بارگذاری دوبارهٔ فهرست
+    Nav("داشبورد"); Nav("کارکنان");
     Thread.Sleep(1500);
     Shot("employees-grid", main);
     // انتخاب یک ردیف
@@ -139,6 +142,12 @@ Step("settings", () =>
     if (!Nav("تنظیمات")) return;
     Thread.Sleep(1500);
     var dlg = main.ModalWindows.FirstOrDefault();
+    if (dlg is null)
+    {
+        Find(main, "ورود مدیر")?.Click();
+        Thread.Sleep(2000);
+        dlg = main.ModalWindows.FirstOrDefault();
+    }
     if (dlg != null)
     {
         Shot("login-dialog");
