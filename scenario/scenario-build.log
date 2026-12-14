@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored D:\a\mak\mak\qa-src\qa\ScenarioTest\ScenarioTest.csproj (in 61 ms).
+  3 of 4 projects are up-to-date for restore.
+  CertificateAutomation.Domain -> D:\a\mak\mak\app\src\CertificateAutomation.Domain\bin\Release\net8.0\CertificateAutomation.Domain.dll
+  CertificateAutomation.Application -> D:\a\mak\mak\app\src\CertificateAutomation.Application\bin\Release\net8.0\CertificateAutomation.Application.dll
+  CertificateAutomation.Infrastructure -> D:\a\mak\mak\app\src\CertificateAutomation.Infrastructure\bin\Release\net8.0-windows\CertificateAutomation.Infrastructure.dll
+D:\a\mak\mak\qa-src\qa\ScenarioTest\Program.cs(205,23): error CS1061: 'ServiceCollection' does not contain a definition for 'BuildServiceProvider' and no accessible extension method 'BuildServiceProvider' accepting a first argument of type 'ServiceCollection' could be found (are you missing a using directive or an assembly reference?) [D:\a\mak\mak\qa-src\qa\ScenarioTest\ScenarioTest.csproj]
+
+Build FAILED.
+
+D:\a\mak\mak\qa-src\qa\ScenarioTest\Program.cs(205,23): error CS1061: 'ServiceCollection' does not contain a definition for 'BuildServiceProvider' and no accessible extension method 'BuildServiceProvider' accepting a first argument of type 'ServiceCollection' could be found (are you missing a using directive or an assembly reference?) [D:\a\mak\mak\qa-src\qa\ScenarioTest\ScenarioTest.csproj]
+    0 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:00.79
