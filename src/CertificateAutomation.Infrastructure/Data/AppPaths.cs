@@ -12,8 +12,11 @@ public static class AppPaths
     private const string AppFolderName = "CertificateAutomation";
 
     /// <summary>پوشه ریشه داده‌های برنامه.</summary>
-    public static string Root { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), AppFolderName);
+    /// (متغیر محیطی CERTAUTO_DATA_ROOT فقط برای آزمون خودکار است و در استفادهٔ عادی تنظیم نمی‌شود.)
+    public static string Root { get; } =
+        Environment.GetEnvironmentVariable("CERTAUTO_DATA_ROOT") is { Length: > 0 } overrideRoot
+            ? overrideRoot
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), AppFolderName);
 
     public static string BootstrapFile => Path.Combine(Root, "bootstrap.json");
     public static string LogsFolder => Path.Combine(Root, "logs");
