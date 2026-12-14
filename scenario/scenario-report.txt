@@ -1,4 +1,10 @@
     junction created: C:\qa-work\linkA (exit 0)
+== 0) ارتقای دیتابیس نسخهٔ قبلی (v4) به نسخهٔ جدید
+    [StationC] mode=Standalone station=- db=C:\qa-work\StationC\Data\certdb.sqlite
+    downgraded to v4: version=4
+    [StationC] mode=Standalone station=- db=C:\qa-work\StationC\Data\certdb.sqlite
+    [StationC] PASS  ثبت شماره: 1405/00001
+PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کار می‌کند
 == 1) سیستم الف مستقل: داده‌های اولیه + آزمون باگ شمارهٔ پیش‌نمایش
     [StationA] mode=Standalone station=- db=C:\qa-work\StationA\Data\certdb.sqlite
     [StationA] PASS  پیش‌نمایش شمارهٔ بعدی را نشان می‌دهد: 1405/00001
@@ -13,16 +19,16 @@
     [StationB] mode=Standalone station=- db=C:\qa-work\StationB\Data\certdb.sqlite
     [StationB] PASS  اتصال به پوشهٔ مشترک: این سیستم به داده‌های موجود در پوشهٔ مشترک وصل شد. داده‌های قبلی همین سیستم دست‌نخورده روی خودش باقی می‌ماند (با «قطع اتصال» دوباره قابل استفاده است).  شمارهٔ این سیستم: 002
 == 3) صدور هم‌زمان روی دو سیستم متصل
-    [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
-    [StationB] PASS  ثبت شماره: 1405/00003
-    [StationB] PASS  ثبت شماره: 1405/00005
-    [StationB] PASS  ثبت شماره: 1405/00008
-    [StationB] PASS  ثبت شماره: 1405/00009
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
-    [StationA] PASS  ثبت شماره: 1405/00004
-    [StationA] PASS  ثبت شماره: 1405/00006
+    [StationA] PASS  ثبت شماره: 1405/00003
+    [StationA] PASS  ثبت شماره: 1405/00005
     [StationA] PASS  ثبت شماره: 1405/00007
-    [StationA] PASS  ثبت شماره: 1405/00010
+    [StationA] PASS  ثبت شماره: 1405/00008
+    [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
+    [StationB] PASS  ثبت شماره: 1405/00004
+    [StationB] PASS  ثبت شماره: 1405/00006
+    [StationB] PASS  ثبت شماره: 1405/00009
+    [StationB] PASS  ثبت شماره: 1405/00010
 == 4) الف: افزودن فایل پذیرش (متصل) و ورود دستی به حالت قطع شبکه، سپس قطع واقعی
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
     [StationA] PASS  افزودن فایل پذیرش پرشدنی
@@ -80,7 +86,29 @@
     [StationA] PASS  همگام‌سازی: 0 نامه، 0 پذیرش، 0 چاپ، 0 فایل؛
     [StationA] PASS  پس از همگام‌سازی به حالت متصل برگشت
     [StationA] PASS  اولین شمارهٔ پس از اتصال، شمارهٔ عادی است: 1405/00016
-== 10) بررسی نهایی دیتابیس مشترک
+== 10) تازه‌سازی کپی محلی پس از همگام‌سازی ناموفق، و قطع دوباره بلافاصله
+    junction removed: C:\qa-work\linkA (exit 0)
+    [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
+    [StationA] PASS  با قطع پوشهٔ مشترک، برنامه خودکار در حالت قطع شبکه باز شد
+    [StationA] PASS  صدور در قطع خودکار: 001-1405/00008
+    junction created: C:\qa-work\linkA (exit 0)
+    [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
+    [StationB] PASS  ثبت شماره: 1405/00017
+    [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
+    [StationA] PASS  همگام‌سازی: 001-1405/00008
+    [StationA] STALE-NUMBER=001-1405/00008
+    junction removed: C:\qa-work\linkA (exit 0)
+    [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
+    [StationA] PASS  روی کپی محلیِ تازه‌نشده در حالت قطع شبکه باز شد
+    [StationA] PASS  صدور روی کپی محلیِ تازه‌نشده (حصار قبلی برداشته شد): 001-1405/00009
+    [StationA] printed old letter 001-1405/00008 (replica id 23)
+    junction created: C:\qa-work\linkA (exit 0)
+    [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
+    [StationA] PASS  همگام‌سازی: 1 نامه، 0 پذیرش، 1 چاپ، 0 فایل؛ 001-1405/00009
+    [StationA] PASS  پس از همگام‌سازی به حالت متصل برگشت
+    [StationA] PASS  اولین شمارهٔ پس از اتصال، شمارهٔ عادی است: 1405/00018
+PASS  چاپ ثبت‌شده روی کپی محلیِ تازه‌نشده به نامهٔ درست رسید (001-1405/00008: 1؛ نامهٔ دیگر: 0)
+== 11) بررسی نهایی دیتابیس مشترک
     letter #1: 1405/00001  serial=1 offline=-  [گواهی آزمایشی]
     letter #2: 1405/00002  serial=2 offline=-  [ثبت دستی شماره]
     letter #3: 1405/00003  serial=3 offline=-  [ثبت دستی شماره]
@@ -104,22 +132,26 @@
     letter #21: 1405/00015  serial=15 offline=-  [ثبت دستی شماره]
     letter #22: 001-1405/00007  serial=-1000007 offline=1  [ثبت دستی شماره]
     letter #23: 1405/00016  serial=16 offline=-  [ثبت دستی شماره]
+    letter #24: 1405/00017  serial=17 offline=-  [ثبت دستی شماره]
+    letter #25: 001-1405/00008  serial=-1000008 offline=1  [ثبت دستی شماره]
+    letter #26: 001-1405/00009  serial=-1000009 offline=1  [ثبت دستی شماره]
+    letter #27: 1405/00018  serial=18 offline=-  [ثبت دستی شماره]
 PASS  هیچ شمارهٔ تکراری در دیتابیس مشترک نیست
-PASS  شماره‌های عادی پیوسته و بدون فاصله‌اند (۱ تا 16)
-PASS  همهٔ نامه‌های حالت قطع شبکه منتقل شده‌اند (7 از ۷)
+PASS  شماره‌های عادی پیوسته و بدون فاصله‌اند (۱ تا 18)
+PASS  همهٔ نامه‌های حالت قطع شبکه منتقل شده‌اند (9 از ۹)
 PASS  همهٔ شماره‌های حالت قطع شبکهٔ الف پیش‌شمارهٔ 001- دارند
 PASS  شمارندهٔ اضطراری الف بین دو قطعی ادامه پیدا کرده (۱، ۲، ۳ ...)
-PASS  سه دستهٔ همگام‌سازی ثبت شده (واقعی: 3)
-PASS  شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده (7)
+PASS  پنج دستهٔ همگام‌سازی ثبت شده (واقعی: 5)
+PASS  شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده (9)
 PASS  دو سیستم با شمارهٔ ۱ و ۲ ثبت شده‌اند
 PASS  سابقهٔ پذیرش حالت قطع شبکه منتقل شده (1)
-PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261214-202550_سارا رضایی
+PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261214-204213_سارا رضایی
 PASS  فایل پذیرش دارای {{شماره_نامه}} شمارهٔ رسمی گرفته و در سوابق نامه‌ها ثبت شده
 PASS  شمارهٔ رسمی داخل خود فایل پذیرش نوشته شده (001-1405/00005)
 PASS  نامهٔ قالب‌دار حالت قطع شبکه منتقل شده
 PASS  فایل Word نامهٔ حالت قطع شبکه در خروجی مشترک کپی شده
 PASS  سابقهٔ چاپ حالت قطع شبکه به نامهٔ درست وصل شده (چاپ=1، سابقه=1)
-PASS  گزارش فعالیت‌های حالت قطع شبکه منتقل شده (7)
+PASS  گزارش فعالیت‌های حالت قطع شبکه منتقل شده (9)
 PASS  سلامت فایل دیتابیس مشترک (integrity_check)
 PASS  حالت ژورنال دیتابیس مشترک برای شبکه مناسب است (delete)
 RESULT: ALL PASSED
