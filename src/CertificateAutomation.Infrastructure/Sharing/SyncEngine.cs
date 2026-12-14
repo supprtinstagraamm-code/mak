@@ -45,9 +45,10 @@ internal static class SyncEngine
         string sharedOutput;
         using (var probe = openShared(DataLocation.SharedDatabaseFile))
         {
-            sharedOutput = probe.ExecuteScalar<string?>("SELECT Value FROM Settings WHERE Key = @k;",
-                               new { k = SettingKeys.OutputFolder }) is { Length: > 0 } o && !IsUnderOfflineFolder(o)
-                ? o
+            var configured = DataLocation.Expand(probe.ExecuteScalar<string?>("SELECT Value FROM Settings WHERE Key = @k;",
+                new { k = SettingKeys.OutputFolder }));
+            sharedOutput = configured.Length > 0 && !IsUnderOfflineFolder(configured)
+                ? configured
                 : DataLocation.SharedOutputFolder;
         }
 

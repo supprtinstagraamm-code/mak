@@ -41,6 +41,36 @@ public static class DataLocation
 
     public static int? StationId => Config.StationId;
 
+    /// <summary>
+    /// مسیرهای داخل پوشهٔ مشترک در تنظیمات به‌صورت نسبی و با این نشانه ذخیره می‌شوند
+    /// (مثلاً {shared}\Templates)، چون هر سیستم ممکن است پوشهٔ مشترک را با مسیر متفاوتی ببیند
+    /// (مثلاً سیستم میزبان با D:\Share و بقیه با \\PC1\Share).
+    /// </summary>
+    public const string SharedToken = "{shared}";
+
+    /// <summary>تبدیل نشانهٔ {shared} به مسیر پوشهٔ مشترک از دید همین سیستم.</summary>
+    public static string Expand(string? value)
+    {
+        if (string.IsNullOrEmpty(value) || !value.StartsWith(SharedToken, StringComparison.OrdinalIgnoreCase))
+            return value ?? string.Empty;
+        var shared = SharedFolder;
+        if (shared is null) return value;
+        var rest = value.Substring(SharedToken.Length).TrimStart('\\', '/');
+        return rest.Length == 0 ? shared : Path.Combine(shared, rest);
+    }
+
+    /// <summary>عکس Expand: مسیر داخل پوشهٔ مشترک را به شکل نسبی {shared}\... ذخیره می‌کند.</summary>
+    public static string Collapse(string? value)
+    {
+        var shared = SharedFolder;
+        if (string.IsNullOrEmpty(value) || shared is null) return value ?? string.Empty;
+        var root = shared.TrimEnd('\\', '/');
+        if (string.Equals(value.TrimEnd('\\', '/'), root, StringComparison.OrdinalIgnoreCase)) return SharedToken;
+        if (value.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase) || value.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase))
+            return SharedToken + "\\" + value.Substring(root.Length + 1);
+        return value;
+    }
+
     public static DataMode Mode
     {
         get

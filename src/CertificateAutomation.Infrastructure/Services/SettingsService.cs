@@ -60,7 +60,7 @@ public class SettingsService : ISettingsService
         if (MachineSettings.IsMachineKey(key) && MachineSettings.TryGet(key, out var local))
             return string.IsNullOrEmpty(local) ? defaultValue : local;
 
-        return GetRaw(key, defaultValue);
+        return DataLocation.Expand(GetRaw(key, defaultValue));
     }
 
     /// <summary>مقدار ذخیره‌شده در دیتابیس، بدون جایگزینی‌های حالت اضطراری یا تنظیمات محلی.</summary>
@@ -91,7 +91,8 @@ public class SettingsService : ISettingsService
             }
             else
             {
-                shared[kv.Key] = kv.Value ?? string.Empty;
+                // مسیرهای داخل پوشهٔ مشترک نسبی ذخیره می‌شوند تا روی همهٔ سیستم‌ها درست باشند.
+                shared[kv.Key] = DataLocation.Collapse(kv.Value ?? string.Empty);
             }
         }
 

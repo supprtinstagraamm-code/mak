@@ -120,6 +120,7 @@ internal static class ReplicaManager
                     new { k = SettingKeys.TemplatesFolder });
             }
 
+            templatesSource = DataLocation.Expand(templatesSource);
             var tplSrc = !string.IsNullOrWhiteSpace(templatesSource) && Directory.Exists(templatesSource)
                 ? templatesSource!
                 : DataLocation.SharedTemplatesFolder;

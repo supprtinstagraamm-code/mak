@@ -420,6 +420,10 @@ ON CONFLICT(StationKey) DO UPDATE SET
             }
 
             result.Success = true;
+            var localPathHint = folder.StartsWith(@"\\", StringComparison.Ordinal)
+                ? string.Empty
+                : "\n\nتوجه: این مسیر یک مسیر محلی است. اگر این همان سیستمی است که پوشه روی آن قرار دارد، اشکالی ندارد؛ " +
+                  "روی سیستم‌های دیگر حتماً مسیر شبکه (مثلاً \\\\نام-این-سیستم\\نام-پوشه) را وارد کنید.";
             var existing = Path.Combine(folder, "Data", "certdb.sqlite");
             result.HasExistingData = File.Exists(existing);
             result.Message = result.HasExistingData
@@ -427,6 +431,7 @@ ON CONFLICT(StationKey) DO UPDATE SET
                   "با اتصال، این سیستم به همان داده‌ها وصل می‌شود."
                 : "پوشه سالم است و قفل‌گذاری فایل درست کار می‌کند. این پوشه هنوز خالی است؛ با اتصال، داده‌های همین سیستم " +
                   "به آن منتقل می‌شود و سیستم‌های دیگر به همین داده‌ها وصل می‌شوند.";
+            result.Message += localPathHint;
             return result;
         }
         catch (UnauthorizedAccessException)
@@ -510,8 +515,8 @@ ON CONFLICT(StationKey) DO UPDATE SET
                         var now = DateTime.UtcNow.ToString("o");
                         foreach (var (key, value) in new[]
                                  {
-                                     (SettingKeys.TemplatesFolder, templatesDir),
-                                     (SettingKeys.OutputFolder, outputDir)
+                                     (SettingKeys.TemplatesFolder, DataLocation.SharedToken + "\\Templates"),
+                                     (SettingKeys.OutputFolder, DataLocation.SharedToken + "\\Output")
                                  })
                         {
                             sh.Execute(@"
@@ -580,7 +585,8 @@ ON CONFLICT(Key) DO UPDATE SET Value = @value, UpdatedAt = @now;", new { key, va
 
                 var tplSource = src.ExecuteScalar<string?>("SELECT Value FROM Settings WHERE Key = @k;",
                     new { k = SettingKeys.TemplatesFolder });
-                FileTree.CopyNewer(!string.IsNullOrWhiteSpace(tplSource) ? tplSource! : DataLocation.SharedTemplatesFolder,
+                tplSource = DataLocation.Expand(tplSource);
+                FileTree.CopyNewer(!string.IsNullOrWhiteSpace(tplSource) && Directory.Exists(tplSource) ? tplSource! : DataLocation.SharedTemplatesFolder,
                     AppPaths.DefaultTemplatesFolder);
                 FileTree.CopyNewer(DataLocation.SharedOnboardingFolder, AppPaths.LocalOnboardingFilesFolder);
 
