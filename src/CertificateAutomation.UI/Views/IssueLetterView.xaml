@@ -262,6 +262,10 @@
                                             Foreground="{DynamicResource AccentBrush}"
                                             ToolTip="افزایش شماره" />
                                 </StackPanel>
+                                <TextBlock Text="حالت قطع شبکه: شماره با پیش‌شمارهٔ این سیستم صادر می‌شود"
+                                           Style="{StaticResource TextCaption}" Foreground="{DynamicResource WarningBrush}"
+                                           Margin="0,4,0,0"
+                                           Visibility="{Binding IsOfflineNumbering, Converter={StaticResource BoolVis}}" />
 
                                 <TextBlock Text="شروع شماره‌گذاری از" Style="{StaticResource TextSubtitle}"
                                            Visibility="{Binding BulkMode, Converter={StaticResource BoolVis}}" />
@@ -298,7 +302,19 @@
                                     <DataGridTextColumn Header="فیلد" Width="*" IsReadOnly="True"
                                                         Binding="{Binding DisplayName}" />
                                     <DataGridTextColumn Header="مقدار" Width="1.5*"
-                                                        Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                                                        Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
+                                        <!-- فیلدهای سیستمی (شماره، تاریخ، ساعت) را برنامه تعیین می‌کند؛ قابل ویرایش نیستند -->
+                                        <DataGridTextColumn.CellStyle>
+                                            <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSystem}" Value="True">
+                                                        <Setter Property="IsEnabled" Value="False" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGridTextColumn.CellStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="منبع" Width="90" IsReadOnly="True"
                                                         Binding="{Binding Source}" />
                                 </DataGrid.Columns>

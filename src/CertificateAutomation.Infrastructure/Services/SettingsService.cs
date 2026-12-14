@@ -47,6 +47,24 @@ public class SettingsService : ISettingsService
     }
 
     public string Get(string key, string defaultValue = "")
+    {
+        // در حالت اضطراری، قالب‌ها از کپی محلی خوانده و خروجی‌ها روی همین سیستم ذخیره می‌شوند
+        // (پوشهٔ مشترک در دسترس نیست). پس از اتصال دوباره، خروجی‌ها به پوشهٔ مشترک منتقل می‌شوند.
+        if (DataLocation.IsOffline)
+        {
+            if (key == SettingKeys.TemplatesFolder) return DataLocation.ReplicaTemplatesFolder;
+            if (key == SettingKeys.OutputFolder) return DataLocation.OfflineOutputFolder;
+        }
+
+        // تنظیمات مخصوص همین سیستم (مثل چاپگر) از فایل محلی؛ اگر هنوز آنجا نیست، مقدار قبلی دیتابیس.
+        if (MachineSettings.IsMachineKey(key) && MachineSettings.TryGet(key, out var local))
+            return string.IsNullOrEmpty(local) ? defaultValue : local;
+
+        return GetRaw(key, defaultValue);
+    }
+
+    /// <summary>مقدار ذخیره‌شده در دیتابیس، بدون جایگزینی‌های حالت اضطراری یا تنظیمات محلی.</summary>
+    public string GetRaw(string key, string defaultValue = "")
         => _cache.TryGetValue(key, out var value) && !string.IsNullOrEmpty(value) ? value : defaultValue;
 
     public bool GetBool(string key, bool defaultValue = false)
@@ -62,6 +80,31 @@ public class SettingsService : ISettingsService
 
     public Task SetManyAsync(IReadOnlyDictionary<string, string> values, CancellationToken ct = default)
     {
+        // کلیدهای مخصوص همین سیستم فقط در فایل محلی ذخیره می‌شوند.
+        var shared = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var kv in values)
+        {
+            if (MachineSettings.IsMachineKey(kv.Key))
+            {
+                MachineSettings.Set(kv.Key, kv.Value ?? string.Empty);
+                _cache[kv.Key] = kv.Value ?? string.Empty;
+            }
+            else
+            {
+                shared[kv.Key] = kv.Value ?? string.Empty;
+            }
+        }
+
+        if (shared.Count == 0)
+        {
+            foreach (var kv in values) SettingChanged?.Invoke(this, kv.Key);
+            return Task.CompletedTask;
+        }
+
+        foreach (var kv in values)
+            if (MachineSettings.IsMachineKey(kv.Key)) SettingChanged?.Invoke(this, kv.Key);
+
+        values = shared;
         using var db = _factory.Create();
         using var tx = db.BeginTransaction();
 

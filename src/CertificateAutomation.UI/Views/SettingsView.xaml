@@ -7,6 +7,7 @@
     <UserControl.Resources>
         <conv:PersianDigitsConverter x:Key="Fa" />
         <BooleanToVisibilityConverter x:Key="BoolVis" />
+        <conv:NullToVisibilityConverter x:Key="NullVis" />
         <Style x:Key="PathRow" TargetType="TextBox" BasedOn="{StaticResource AppTextBox}">
             <Setter Property="Margin" Value="0,0,8,0" />
         </Style>
@@ -139,6 +140,95 @@
                         <StackPanel Orientation="Horizontal">
                             <Button Content="تهیهٔ نسخهٔ پشتیبان" Style="{StaticResource PrimaryButton}" Command="{Binding CreateBackupCommand}" />
                             <Button Content="بازیابی از پشتیبان" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding RestoreBackupCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- اشتراک بین چند سیستم (پوشهٔ مشترک شبکه) و حالت قطع شبکه -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="کار چند سیستم با هم (پوشهٔ مشترک شبکه)" Style="{StaticResource TextHeading}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Text="همهٔ سیستم‌ها روی یک پوشهٔ اشتراکی ویندوز کار می‌کنند؛ بدون نصب و بدون باز کردن پورت. اگر شبکه قطع شود، هر سیستم روی کپی خودش ادامه می‌دهد و نامه‌ها با پیش‌شمارهٔ همان سیستم (مثلاً ۰۰۲-) صادر می‌شوند؛ پس از وصل شدن، همه‌چیز خودکار منتقل می‌شود." />
+
+                        <Border Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="10" Padding="14,10" Margin="0,0,0,12">
+                            <TextBlock Text="{Binding SharingStatusText}" TextWrapping="Wrap" Style="{StaticResource TextBody}" />
+                        </Border>
+
+                        <TextBlock Text="مسیر پوشهٔ مشترک (مثلاً \\PC1\Share\CertAuto)" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Content="انتخاب..." Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                    Command="{Binding BrowseSharedFolderCommand}"
+                                    Visibility="{Binding IsStandalone, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding SharedFolderInput, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" IsReadOnly="{Binding IsSharedConnected}" />
+                        </DockPanel>
+
+                        <TextBlock Text="نام این سیستم (برای فهرست سیستم‌ها)" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
+                        <DockPanel Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" Content="ذخیرهٔ نام" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                    Command="{Binding RenameStationCommand}"
+                                    Visibility="{Binding IsSharedConnected, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding StationNameInput, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+
+                        <TextBlock Text="{Binding FolderTestMessage}" TextWrapping="Wrap" Style="{StaticResource TextSubtitle}"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,10"
+                                   Visibility="{Binding FolderTestMessage, Converter={StaticResource NullVis}}" />
+
+                        <!-- حالت مستقل -->
+                        <StackPanel Orientation="Horizontal"
+                                    Visibility="{Binding IsStandalone, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}">
+                            <Button Content="آزمایش پوشه" Style="{StaticResource GhostButton}" Command="{Binding TestSharedFolderCommand}" />
+                            <Button Content="اتصال این سیستم به پوشهٔ مشترک" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                                    Command="{Binding ConnectSharedCommand}" />
+                        </StackPanel>
+
+                        <!-- حالت متصل -->
+                        <StackPanel Visibility="{Binding IsSharedConnected, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Button Content="اتصال و همگام‌سازی" Style="{StaticResource PrimaryButton}" Command="{Binding SyncSharedNowCommand}"
+                                        Visibility="{Binding IsSharedOffline, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}" />
+                                <Button Content="شروع دستی حالت قطع شبکه" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                        Command="{Binding EnterOfflineCommand}"
+                                        Visibility="{Binding IsSharedOffline, Converter={x:Static conv:InverseBoolToVisibilityConverter.Instance}}" />
+                                <Button Content="به‌روزرسانی فهرست" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                        Command="{Binding RefreshStationsCommand}" />
+                                <Button Content="قطع اتصال (کار مستقل)" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                        Foreground="{DynamicResource DangerBrush}" Command="{Binding DisconnectSharedCommand}" />
+                            </StackPanel>
+
+                            <TextBlock Text="سیستم‌های متصل" Style="{StaticResource TextSubtitle}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding Stations}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1" Padding="4,8">
+                                            <DockPanel>
+                                                <Ellipse DockPanel.Dock="Left" Width="9" Height="9" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Setter Property="Fill" Value="{DynamicResource BorderBrushStrong}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsOnline}" Value="True">
+                                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource TextCaption}" VerticalAlignment="Center"
+                                                           Text="{Binding LastSeenText, Converter={StaticResource Fa}}" />
+                                                <TextBlock Style="{StaticResource TextBody}" VerticalAlignment="Center">
+                                                    <Run Text="{Binding Prefix, Mode=OneWay, Converter={StaticResource Fa}}" FontWeight="SemiBold" />
+                                                    <Run Text=" — " />
+                                                    <Run Text="{Binding Name, Mode=OneWay}" />
+                                                    <Run Text="{Binding MachineName, Mode=OneWay, StringFormat=' ({0})'}" Foreground="{DynamicResource TextMuted}" />
+                                                </TextBlock>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </StackPanel>
                 </Border>

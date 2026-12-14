@@ -12,7 +12,7 @@ namespace CertificateAutomation.Infrastructure.Data;
 public class DbInitializer
 {
     /// <summary>نسخه فعلی اسکیما. با هر تغییر ساختار، یک واحد افزایش می‌یابد.</summary>
-    public const int CurrentSchemaVersion = 4;
+    public const int CurrentSchemaVersion = 5;
 
     private readonly ISqliteConnectionFactory _factory;
     private readonly IPasswordHasher _hasher;
@@ -42,6 +42,13 @@ public class DbInitializer
                 SeedData(db);
                 SetSchemaVersion(db, CurrentSchemaVersion);
                 _logger.Info("پایگاه داده با موفقیت ساخته شد.");
+            }
+            else if (version > CurrentSchemaVersion)
+            {
+                // دیتابیس (احتمالاً روی پوشهٔ مشترک) با نسخهٔ جدیدتری از برنامه ارتقا یافته است.
+                return Result.Failure(
+                    "پایگاه داده با نسخهٔ جدیدتری از برنامه ساخته شده است. " +
+                    "لطفاً روی این سیستم هم همان نسخهٔ جدید برنامه را قرار دهید.");
             }
             else if (version < CurrentSchemaVersion)
             {
@@ -134,6 +141,48 @@ CREATE TABLE IF NOT EXISTS ReminderNotifications (
     {
         db.Execute(SchemaSql);
         db.Execute(OnboardingSchemaSql);
+        ApplySharingSchema(db);
+    }
+
+    /// <summary>
+    /// نسخهٔ ۵: کار چند سیستم روی پوشهٔ مشترک و حالت اضطراری.
+    ///   ● Letters.OfflineStation: شمارهٔ سیستمی که نامه را در حالت اضطراری صادر کرده (وگرنه NULL).
+    ///   ● Stations: فهرست سیستم‌های متصل (شمارهٔ ۱، ۲، ۳ ...).
+    ///   ● OfflineSequences: شمارندهٔ جداگانهٔ هر سیستم برای حالت اضطراری.
+    ///   ● SyncBatches: دسته‌های همگام‌شده؛ تضمین می‌کند هیچ دسته‌ای دو بار ثبت نشود.
+    /// </summary>
+    private static void ApplySharingSchema(IDbConnection db)
+    {
+        var hasColumn = db.ExecuteScalar<long>(
+            "SELECT COUNT(*) FROM pragma_table_info('Letters') WHERE name = 'OfflineStation';");
+        if (hasColumn == 0)
+            db.Execute("ALTER TABLE Letters ADD COLUMN OfflineStation INTEGER;");
+
+        db.Execute(@"
+CREATE TABLE IF NOT EXISTS Stations (
+    Id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    StationKey  TEXT NOT NULL UNIQUE,
+    Name        TEXT,
+    MachineName TEXT,
+    LastSeenUtc TEXT,
+    AppVersion  TEXT,
+    CreatedAt   TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS OfflineSequences (
+    StationId  INTEGER NOT NULL,
+    JalaliYear INTEGER NOT NULL,
+    LastSerial INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (StationId, JalaliYear)
+);
+
+CREATE TABLE IF NOT EXISTS SyncBatches (
+    BatchId      TEXT PRIMARY KEY,
+    StationId    INTEGER,
+    AppliedAtUtc TEXT NOT NULL,
+    LetterCount  INTEGER NOT NULL DEFAULT 0,
+    Details      TEXT
+);");
     }
 
     private void SeedData(IDbConnection db)

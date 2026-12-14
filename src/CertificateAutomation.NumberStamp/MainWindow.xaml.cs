@@ -100,6 +100,19 @@ public partial class MainWindow : Window
     {
         var menu = new System.Windows.Controls.ContextMenu { FlowDirection = FlowDirection.RightToLeft };
 
+        // وضعیت پوشهٔ مشترک / حالت قطع شبکه
+        var statusText = DataLocation.Mode switch
+        {
+            DataMode.SharedOnline => $"متصل به پوشهٔ مشترک — سیستم {DataLocation.StationId:000}",
+            DataMode.Offline => $"حالت قطع شبکه — شماره‌ها با پیش‌شمارهٔ {DataLocation.StationId:000}",
+            _ => null
+        };
+        if (statusText is not null)
+        {
+            menu.Items.Add(new System.Windows.Controls.MenuItem { Header = statusText, IsEnabled = false });
+            menu.Items.Add(new System.Windows.Controls.Separator());
+        }
+
         var openExcel = new System.Windows.Controls.MenuItem { Header = "باز کردن فایل اکسل ثبت‌ها" };
         openExcel.Click += (_, _) => OpenManualNumbersExcel();
         menu.Items.Add(openExcel);

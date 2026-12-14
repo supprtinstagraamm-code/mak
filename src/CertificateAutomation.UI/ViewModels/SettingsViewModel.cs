@@ -22,6 +22,7 @@ public partial class SettingsViewModel : PageViewModelBase
     private readonly IPasswordHasher _hasher;
     private readonly IUserRepository _users;
     private readonly IAppLogger _logger;
+    private readonly ISharedDataService _sharing;
 
     /// <summary>تابعی که دیالوگ ورود را نمایش می‌دهد (از سوی View تزریق می‌شود).</summary>
     public Func<bool>? ShowLoginDialog { get; set; }
@@ -43,8 +44,12 @@ public partial class SettingsViewModel : PageViewModelBase
         INumberGenerator numbers,
         IPasswordHasher hasher,
         IUserRepository users,
-        IAppLogger logger)
+        IAppLogger logger,
+        ISharedDataService sharing)
     {
+        _sharing = sharing;
+        _sharing.StatusChanged += (_, st) =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => ApplySharing(st)));
         _settings = settings;
         _session = session;
         _backup = backup;
@@ -53,6 +58,216 @@ public partial class SettingsViewModel : PageViewModelBase
         _hasher = hasher;
         _users = users;
         _logger = logger;
+    }
+
+    // ------------------------------------------------------------------ اشتراک بین سیستم‌ها
+
+    [ObservableProperty] private string _sharedFolderInput = string.Empty;
+    [ObservableProperty] private string _stationNameInput = string.Empty;
+    [ObservableProperty] private string _sharingStatusText = string.Empty;
+    [ObservableProperty] private string _folderTestMessage = string.Empty;
+    [ObservableProperty] private bool _isSharedConnected;
+    [ObservableProperty] private bool _isSharedOffline;
+    [ObservableProperty] private bool _isSharingBusy;
+
+    public bool IsStandalone => !IsSharedConnected;
+
+    partial void OnIsSharedConnectedChanged(bool value) => OnPropertyChanged(nameof(IsStandalone));
+
+    public System.Collections.ObjectModel.ObservableCollection<StationInfo> Stations { get; } = new();
+
+    private void ApplySharing(SharingStatus st)
+    {
+        IsSharedConnected = st.Mode != SharingMode.Standalone;
+        IsSharedOffline = st.Mode == SharingMode.Offline;
+        if (IsSharedConnected)
+        {
+            SharedFolderInput = st.SharedFolder ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(StationNameInput)) StationNameInput = st.StationName ?? string.Empty;
+        }
+
+        var fa = (Func<string, string>)CertificateAutomation.Domain.Common.PersianDate.ToPersianDigits;
+        SharingStatusText = st.Mode switch
+        {
+            SharingMode.Online =>
+                $"این سیستم به پوشهٔ مشترک وصل است (سیستم شمارهٔ {fa(st.StationPrefix)}). همهٔ سیستم‌های متصل روی یک دادهٔ مشترک کار می‌کنند." +
+                (st.LastSyncText is null ? string.Empty : $"\nآخرین همگام‌سازی پس از قطع شبکه: {fa(st.LastSyncText)}"),
+            SharingMode.Offline =>
+                $"حالت قطع شبکه فعال است؛ کار روی کپی همین سیستم ادامه دارد و نامه‌ها با پیش‌شمارهٔ {fa(st.StationPrefix)} صادر می‌شوند. " +
+                $"{fa(st.PendingCount.ToString())} مورد منتظر انتقال است.",
+            _ => "این سیستم مستقل کار می‌کند (به پوشهٔ مشترک وصل نیست)."
+        };
+    }
+
+    private async Task LoadSharingAsync()
+    {
+        ApplySharing(_sharing.GetStatus());
+        Stations.Clear();
+        foreach (var st in await _sharing.GetStationsAsync()) Stations.Add(st);
+    }
+
+    [RelayCommand]
+    private void BrowseSharedFolder()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "انتخاب پوشهٔ مشترک شبکه" };
+        if (dialog.ShowDialog() == true) SharedFolderInput = dialog.FolderName;
+    }
+
+    [RelayCommand]
+    private async Task TestSharedFolderAsync()
+    {
+        if (!EnsureAdmin()) return;
+        try
+        {
+            IsSharingBusy = true;
+            FolderTestMessage = "در حال آزمایش پوشه...";
+            var r = await _sharing.TestFolderAsync(SharedFolderInput);
+            FolderTestMessage = (r.Success ? "✓ " : "✗ ") + r.Message;
+        }
+        finally { IsSharingBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task ConnectSharedAsync()
+    {
+        if (!EnsureAdmin()) return;
+        if (string.IsNullOrWhiteSpace(SharedFolderInput))
+        {
+            ShowMessage("مسیر پوشهٔ مشترک را وارد کنید.", "پوشهٔ مشترک", MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            IsSharingBusy = true;
+            var test = await _sharing.TestFolderAsync(SharedFolderInput);
+            FolderTestMessage = (test.Success ? "✓ " : "✗ ") + test.Message;
+            if (!test.Success) return;
+
+            var question = test.HasExistingData
+                ? "در این پوشه از قبل داده‌های برنامه وجود دارد.\n\nاین سیستم به همان داده‌ها وصل می‌شود " +
+                  "(داده‌های فعلی همین سیستم ادغام نمی‌شوند، ولی پاک هم نمی‌شوند و با «قطع اتصال» دوباره در دسترس‌اند).\n\nادامه می‌دهید؟"
+                : "این پوشه خالی است.\n\nهمهٔ داده‌های همین سیستم (سوابق، شماره‌ها، کارکنان، قالب‌ها و فایل‌های پذیرش) " +
+                  "به این پوشه منتقل می‌شود و از این به بعد سیستم‌های دیگر هم به همین داده‌ها وصل می‌شوند.\n\nادامه می‌دهید؟";
+
+            if (MessageBox.Show(question, "اتصال به پوشهٔ مشترک", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                    MessageBoxResult.No, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign) != MessageBoxResult.Yes)
+                return;
+
+            var result = await _sharing.ConnectAsync(SharedFolderInput, StationNameInput);
+            if (result.IsFailure)
+            {
+                ShowMessage(result.Error!, "اتصال ناموفق", MessageBoxImage.Error);
+                return;
+            }
+
+            ShowMessage(result.Value + "\n\nبرنامه (و ابزار شناور) اکنون دوباره باز می‌شود.", "اتصال انجام شد", MessageBoxImage.Information);
+            RestartApplication();
+        }
+        finally { IsSharingBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task DisconnectSharedAsync()
+    {
+        if (!EnsureAdmin()) return;
+        if (MessageBox.Show(
+                "اتصال این سیستم به پوشهٔ مشترک قطع شود؟\n\nآخرین داده‌های پوشهٔ مشترک روی همین سیستم کپی می‌شود و " +
+                "این سیستم از این به بعد مستقل کار می‌کند. سیستم‌های دیگر همچنان به پوشهٔ مشترک وصل می‌مانند.",
+                "قطع اتصال", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                MessageBoxResult.No, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign) != MessageBoxResult.Yes)
+            return;
+
+        try
+        {
+            IsSharingBusy = true;
+            var result = await _sharing.DisconnectAsync();
+            if (result.IsFailure)
+            {
+                ShowMessage(result.Error!, "قطع اتصال ناموفق", MessageBoxImage.Warning);
+                return;
+            }
+
+            ShowMessage(result.Value + "\n\nبرنامه (و ابزار شناور) اکنون دوباره باز می‌شود.", "قطع اتصال", MessageBoxImage.Information);
+            RestartApplication();
+        }
+        finally { IsSharingBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task SyncSharedNowAsync()
+    {
+        try
+        {
+            IsSharingBusy = true;
+            var r = await _sharing.SyncNowAsync();
+            if (r.IsFailure) ShowMessage(r.Error!, "اتصال به پوشهٔ مشترک", MessageBoxImage.Warning);
+            await LoadSharingAsync();
+        }
+        finally { IsSharingBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task EnterOfflineAsync()
+    {
+        if (!EnsureAdmin()) return;
+        if (MessageBox.Show(
+                "حالت قطع شبکه به‌صورت دستی شروع شود؟\n\nاین کار برای وقتی است که شبکه خیلی کند یا ناپایدار است. " +
+                "نامه‌ها با پیش‌شمارهٔ این سیستم صادر می‌شوند و تا وقتی «اتصال و همگام‌سازی» را نزنید، منتقل نمی‌شوند.",
+                "حالت قطع شبکه", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                MessageBoxResult.No, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign) != MessageBoxResult.Yes)
+            return;
+
+        var r = await _sharing.EnterOfflineManuallyAsync();
+        if (r.IsFailure) ShowMessage(r.Error!, "حالت قطع شبکه", MessageBoxImage.Warning);
+        await LoadSharingAsync();
+    }
+
+    [RelayCommand]
+    private async Task RenameStationAsync()
+    {
+        if (!EnsureAdmin()) return;
+        var r = await _sharing.RenameStationAsync(StationNameInput);
+        if (r.IsFailure) ShowMessage(r.Error!, "نام سیستم", MessageBoxImage.Warning);
+        await LoadSharingAsync();
+    }
+
+    [RelayCommand]
+    private Task RefreshStationsAsync() => LoadSharingAsync();
+
+    private bool EnsureAdmin()
+    {
+        if (_session.IsAdmin) return true;
+        ShowMessage("این کار فقط برای مدیر ممکن است. ابتدا وارد شوید.", "ورود مدیر", MessageBoxImage.Information);
+        return false;
+    }
+
+    /// <summary>باز کردن دوبارهٔ برنامه و ابزار شناور تا تنظیم جدید پوشهٔ مشترک در هر دو اعمال شود.</summary>
+    private void RestartApplication()
+    {
+        try
+        {
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName("NumberStamp"))
+            {
+                try { p.Kill(); p.WaitForExit(3000); } catch { /* ignore */ }
+            }
+
+            var stamp = System.IO.Path.Combine(AppContext.BaseDirectory, "NumberStamp.exe");
+            if (System.IO.File.Exists(stamp))
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(stamp) { UseShellExecute = true });
+
+            var exe = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(exe))
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"باز کردن دوبارهٔ برنامه ناموفق بود: {ex.Message}");
+            ShowMessage("لطفاً برنامه را خودتان ببندید و دوباره باز کنید.", "باز کردن دوباره", MessageBoxImage.Information);
+        }
+
+        if (System.Windows.Application.Current?.MainWindow is Views.ShellWindow shell) shell.AllowClose = true;
+        System.Windows.Application.Current?.Shutdown();
     }
 
     public override string Title => "تنظیمات";
@@ -132,6 +347,7 @@ public partial class SettingsViewModel : PageViewModelBase
             ? configured : _printService.GetSystemDefaultPrinter();
 
         _ = LoadSerialAsync();
+        _ = LoadSharingAsync();
     }
 
     private async Task LoadSerialAsync()

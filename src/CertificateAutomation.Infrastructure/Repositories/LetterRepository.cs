@@ -142,7 +142,7 @@ ArchivePdfPath, Description, IsManualEntry, IsDeleted, DeletedAt, DeletedBy";
             EmployeeCount = db.ExecuteScalar<int>(
                 "SELECT COUNT(*) FROM Employees WHERE IsActive = 1;"),
             LastLetterNumber = db.ExecuteScalar<string?>(
-                "SELECT LetterNumber FROM Letters ORDER BY Id DESC LIMIT 1;")
+                "SELECT LetterNumber FROM Letters WHERE OfflineStation IS NULL ORDER BY Id DESC LIMIT 1;")
         };
 
         var recent = db.Query<Letter>(

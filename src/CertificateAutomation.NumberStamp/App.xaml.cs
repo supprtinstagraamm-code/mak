@@ -62,6 +62,16 @@ public partial class App : System.Windows.Application
             _services = services.BuildServiceProvider();
             Services = _services;
 
+            // پوشهٔ مشترک: همان قانون برنامهٔ اصلی (متصل / حالت اضطراری)
+            var sharing = _services.GetRequiredService<ISharedDataService>();
+            var prepared = sharing.PrepareAtStartup();
+            if (prepared.IsFailure)
+            {
+                MessageBox.Show(prepared.Error!, "ابزار شناور", MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown(1);
+                return;
+            }
+
             var init = _services.GetRequiredService<DbInitializer>().Initialize();
             if (init.IsFailure)
             {
@@ -82,6 +92,10 @@ public partial class App : System.Windows.Application
             var window = new MainWindow(_services);
             MainWindow = window;
             window.Show();
+
+            // ابزار شناور هم مثل برنامهٔ اصلی اتصال را بررسی و پس از قطع شبکه همگام‌سازی می‌کند
+            // (اگر برنامهٔ اصلی بسته باشد هم کار عقب نمی‌ماند).
+            sharing.Start();
         }
         catch (Exception ex)
         {

@@ -54,6 +54,8 @@ public static class DependencyInjection
         services.AddTransient<IReminderService, Services.ReminderService>();
         services.AddTransient<IReportExportService, Reports.ReportExportService>();
 
+        services.AddSingleton<ISharedDataService, Sharing.SharedDataService>();
+
         services.AddTransient<IOnboardingRepository, Repositories.OnboardingRepository>();
         services.AddTransient<IOnboardingService, Services.OnboardingService>();
 

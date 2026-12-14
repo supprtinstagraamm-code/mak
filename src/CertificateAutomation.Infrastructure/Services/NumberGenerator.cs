@@ -46,9 +46,37 @@ public class NumberGenerator : INumberGenerator, IAtomicSerialAllocator
     public async Task<string> PeekNextAsync(CancellationToken ct = default)
     {
         var year = PersianDate.CurrentYear;
+
+        if (DataLocation.IsOffline && DataLocation.StationId is int station)
+        {
+            using var db = _factory.Create();
+            var lastOffline = db.ExecuteScalar<int?>(
+                "SELECT LastSerial FROM OfflineSequences WHERE StationId = @station AND JalaliYear = @year;",
+                new { station, year }) ?? 0;
+            return FormatOffline(station, year, lastOffline + 1);
+        }
+
         var last = await GetLastSerialAsync(year, ct);
         return Format(year, last + 1);
     }
+
+    /// <summary>در حالت اضطراری شماره از شمارندهٔ جداگانهٔ همین سیستم و با پیش‌شمارهٔ سیستم ساخته می‌شود.</summary>
+    public bool IsOfflineNumbering => DataLocation.IsOffline;
+
+    /// <summary>
+    /// شمارهٔ حالت اضطراری: پیش‌شمارهٔ سه‌رقمی سیستم + همان قالب عادی با شمارندهٔ خود سیستم.
+    /// مثال برای سیستم ۲: 002-1405/00001. چون پیش‌شماره در حالت عادی هرگز ساخته نمی‌شود
+    /// و شمارندهٔ هر سیستم جداست، با هیچ شمارهٔ دیگری تکراری نمی‌شود.
+    /// </summary>
+    public string FormatOffline(int station, int jalaliYear, int serial)
+        => station.ToString("000", CultureInfo.InvariantCulture) + "-" + Format(jalaliYear, serial);
+
+    /// <summary>
+    /// ستون Serial در جدول Letters برای نامه‌های حالت اضطراری منفی ذخیره می‌شود
+    /// (‎-(سیستم × ۱٬۰۰۰٬۰۰۰ + ردیف)‎) تا قید یکتایی (سال، سریال) با شماره‌های عادی تداخل نکند
+    /// و هیچ محاسبه‌ای مثل «آخرین شماره» تحت تأثیر قرار نگیرد. این تابع ردیف قابل‌نمایش را برمی‌گرداند.
+    /// </summary>
+    public static int DisplaySerial(int serial) => serial < 0 ? (-serial) % 1_000_000 : serial;
 
     public Task<int> GetLastSerialAsync(int jalaliYear, CancellationToken ct = default)
     {
@@ -77,6 +105,9 @@ public class NumberGenerator : INumberGenerator, IAtomicSerialAllocator
     public (int Year, int Serial, string Number) AllocateSerialInTransaction(
         IDbConnection db, IDbTransaction tx, int jalaliYear, int? preferredSerial)
     {
+        if (DataLocation.IsOffline)
+            return AllocateOfflineInTransaction(db, tx, jalaliYear);
+
         // اگر ردیف سال وجود ندارد (اولین نامهٔ سال جدید)، ساخته می‌شود.
         db.Execute(@"
 INSERT OR IGNORE INTO NumberSequences (JalaliYear, LastSerial, Format, UpdatedAt)
@@ -109,6 +140,38 @@ WHERE JalaliYear = @year;",
             new { year = jalaliYear, target, now = DateTime.UtcNow.ToString("o") }, tx);
 
         return (jalaliYear, target, Format(jalaliYear, target));
+    }
+
+    /// <summary>
+    /// رزرو شماره در حالت اضطراری (روی کپی محلی). شمارندهٔ هر سیستم در جدول OfflineSequences
+    /// است؛ پس از اتصال، همین شمارنده هم به پوشهٔ مشترک منتقل می‌شود تا دفعهٔ بعد از ادامه‌اش شروع شود.
+    /// </summary>
+    private (int Year, int Serial, string Number) AllocateOfflineInTransaction(IDbConnection db, IDbTransaction tx, int jalaliYear)
+    {
+        // اگر همین الان همگام‌سازی تمام شده (فایل جلسه حذف شده)، روی کپی محلی ثبت نمی‌کنیم.
+        if (!File.Exists(DataLocation.SessionFile))
+            throw new InvalidOperationException(
+                "ارتباط با پوشهٔ مشترک همین الان برقرار شد. لطفاً عملیات را دوباره انجام دهید تا با شمارهٔ عادی ثبت شود.");
+
+        var station = DataLocation.StationId
+            ?? throw new InvalidOperationException(
+                "این سیستم هنوز در پوشهٔ مشترک ثبت نشده است؛ صدور شماره در حالت اضطراری ممکن نیست.\n" +
+                "پس از برقراری ارتباط، یک بار برنامه را باز کنید تا شمارهٔ سیستم دریافت شود.");
+
+        db.Execute(@"
+INSERT OR IGNORE INTO OfflineSequences (StationId, JalaliYear, LastSerial) VALUES (@station, @year, 0);",
+            new { station, year = jalaliYear }, tx);
+
+        var next = db.ExecuteScalar<int>(
+            "SELECT LastSerial FROM OfflineSequences WHERE StationId = @station AND JalaliYear = @year;",
+            new { station, year = jalaliYear }, tx) + 1;
+
+        db.Execute(
+            "UPDATE OfflineSequences SET LastSerial = @next WHERE StationId = @station AND JalaliYear = @year;",
+            new { next, station, year = jalaliYear }, tx);
+
+        var storedSerial = -(station * 1_000_000 + next);
+        return (jalaliYear, storedSerial, FormatOffline(station, jalaliYear, next));
     }
 
     /// <summary>تغییر دستی شمارنده. فقط برای مدیر و با ثبت اجباری در گزارش ممیزی.</summary>

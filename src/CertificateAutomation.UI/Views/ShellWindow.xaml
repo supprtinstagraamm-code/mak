@@ -195,6 +195,35 @@
                     <!-- ابزارهای سمت چپ: تاریخ، کاربر، تم، خروج -->
                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
                                 Margin="0,6,22,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <!-- وضعیت پوشهٔ مشترک (فقط وقتی سیستم به پوشهٔ مشترک وصل است) -->
+                        <Border Visibility="{Binding IsShared, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}">
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource HeaderPill}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOffline}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SecondaryBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="#5FD3A0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsOffline}" Value="True">
+                                                    <Setter Property="Fill" Value="#FFFFFF" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding SharingPillText}" Foreground="{DynamicResource TextOnDark}"
+                                           FontSize="12.5" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
                         <Border Style="{StaticResource HeaderPill}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource IconCalendar}" Width="15" Height="15" Stretch="Uniform"
@@ -363,6 +392,18 @@
 
             <!-- ناحیه محتوا -->
             <DockPanel Grid.Column="1">
+                <!-- نوار حالت قطع شبکه (حالت اضطراری) -->
+                <Border DockPanel.Dock="Top" Background="{DynamicResource WarningSoftBrush}"
+                        BorderBrush="{DynamicResource SecondaryBrush}" BorderThickness="0,0,0,1" Padding="32,10"
+                        Visibility="{Binding IsOffline, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="اتصال و همگام‌سازی" Style="{StaticResource GhostButton}"
+                                Padding="14,6" Margin="16,0,0,0" Command="{Binding SyncNowCommand}" />
+                        <TextBlock Text="{Binding OfflineBannerText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13"
+                                   FontFamily="{DynamicResource AppFont}" />
+                    </DockPanel>
+                </Border>
                 <!-- محتوای صفحه -->
             <DockPanel Margin="32,26,32,20">
                 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">

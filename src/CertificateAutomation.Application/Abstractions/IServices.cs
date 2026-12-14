@@ -45,6 +45,12 @@ public interface INumberGenerator
 
     /// <summary>ساخت رشتهٔ شمارهٔ نامه از سال و سریال، با همان قالب تنظیمات (برای نمایش پیش‌نمایش).</summary>
     string FormatNumber(int jalaliYear, int serial);
+
+    /// <summary>
+    /// true یعنی برنامه در حالت اضطراری است و شماره‌ها با پیش‌شمارهٔ همین سیستم و از شمارندهٔ
+    /// جداگانهٔ آن صادر می‌شوند (تغییر دستی شماره با + و − در این حالت معنا ندارد).
+    /// </summary>
+    bool IsOfflineNumbering { get; }
 }
 
 /// <summary>سرویس اصلی صدور نامه: شماره‌گذاری، تولید سند، ثبت سابقه و چاپ.</summary>

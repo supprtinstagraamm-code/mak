@@ -52,8 +52,13 @@ public static class OnboardingFieldCatalog
     /// <summary>کلیدهایی که برنامه خودش می‌سازد و در فرم نمایش داده نمی‌شوند.</summary>
     public static readonly IReadOnlyList<string> AutoKeys = new List<string>
     {
-        "نام_کامل", "تاریخ_امروز", "ساعت", "نوع_نیرو", "گروه", "تاریخ_استخدام"
+        "نام_کامل", "تاریخ_امروز", "ساعت", "نوع_نیرو", "گروه", "تاریخ_استخدام",
+        // شمارهٔ رسمی و تاریخ صدور: برای هر فایلی که {{شماره_نامه}} دارد، خود برنامه شمارهٔ رسمی می‌گیرد.
+        NumberKey, "تاریخ"
     };
+
+    /// <summary>کلید شمارهٔ رسمی نامه در فایل‌های Word.</summary>
+    public const string NumberKey = "شماره_نامه";
 
     /// <summary>آیا این کلید جزو فیلدهای ثابت یا خودکار است (پس فیلد اختصاصی فایل نیست).</summary>
     public static bool IsKnownKey(string key)
@@ -75,6 +80,9 @@ public class OnboardingOutputFile
     public int Paper { get; set; }
     public bool IsFillable { get; set; }
     public int Copies { get; set; } = 1;
+
+    /// <summary>اگر این فایل شمارهٔ رسمی گرفته باشد، همان شماره (وگرنه null).</summary>
+    public string? LetterNumber { get; set; }
 
     public bool IsA5 => Paper == OnboardingFile.PaperA5;
     public string PaperLabel => IsA5 ? "A5" : "A4";

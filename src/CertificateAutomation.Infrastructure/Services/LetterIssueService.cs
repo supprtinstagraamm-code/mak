@@ -16,6 +16,13 @@ namespace CertificateAutomation.Infrastructure.Services;
 /// </summary>
 public class LetterIssueService : ILetterIssueService
 {
+    /// <summary>کلیدهایی که فقط خود برنامه مقدارشان را تعیین می‌کند و ورودی دستی آن‌ها را عوض نمی‌کند.</summary>
+    public static readonly HashSet<string> SystemKeys = new(StringComparer.Ordinal) { "شماره_نامه", "تاریخ", "ساعت" };
+
+    /// <summary>پیشوند عنوان نامه‌هایی که از بخش «پذیرش نیروی جدید» شماره گرفته‌اند.</summary>
+    public const string OnboardingTitlePrefix = "پذیرش: ";
+
+    private readonly INumberGenerator _numbers;
     private readonly ISqliteConnectionFactory _factory;
     private readonly IEmployeeRepository _employees;
     private readonly ITemplateRepository _templates;
@@ -41,8 +48,10 @@ public class LetterIssueService : ILetterIssueService
         ISettingsService settings,
         IAuditRepository audit,
         IManualNumberLogService manualLog,
+        INumberGenerator numbers,
         IAppLogger logger)
     {
+        _numbers = numbers;
         _factory = factory;
         _employees = employees;
         _templates = templates;
@@ -76,7 +85,12 @@ public class LetterIssueService : ILetterIssueService
         var mappings = await _mappings.GetAllAsync(ct);
         var displayNames = mappings.ToDictionary(m => m.PlaceholderKey, m => m.DisplayName, StringComparer.Ordinal);
 
-        var (values, sources) = BuildValueMap(employee, template, systemNumber: null, systemDate: null);
+        // پیش‌نمایش شمارهٔ بعدی را نشان می‌دهد (قطعی نیست؛ شمارهٔ نهایی در لحظهٔ صدور و داخل تراکنش تعیین می‌شود).
+        string previewNumber;
+        try { previewNumber = await _numbers.PeekNextAsync(ct); }
+        catch { previewNumber = string.Empty; }
+
+        var (values, sources) = BuildValueMap(employee, template, systemNumber: previewNumber, systemDate: null);
 
         var fields = new List<PlaceholderField>();
         foreach (var ph in placeholders)
@@ -90,7 +104,8 @@ public class LetterIssueService : ILetterIssueService
                 DisplayName = displayNames.TryGetValue(ph.PlaceholderKey, out var dn) ? dn : ph.PlaceholderKey,
                 Value = value,
                 Source = source ?? "دستی",
-                IsRequired = ph.IsRequired
+                IsRequired = ph.IsRequired,
+                IsSystem = SystemKeys.Contains(ph.PlaceholderKey)
             });
         }
 
@@ -115,7 +130,7 @@ public class LetterIssueService : ILetterIssueService
         }
 
         // ۱) مقادیر سیستمی
-        Put("شماره_نامه", systemNumber ?? "(هنگام صدور تعیین می‌شود)", "سیستمی");
+        Put("شماره_نامه", systemNumber ?? string.Empty, "سیستمی");
         Put("تاریخ", systemDate ?? PersianDate.Today(), "سیستمی");
         Put("ساعت", PersianDate.CurrentTime(), "سیستمی");
         Put("نام_شرکت", _settings.Get(SettingKeys.CompanyName, "شرکت"), "سیستمی");
@@ -183,9 +198,14 @@ public class LetterIssueService : ILetterIssueService
                 // ساخت مقادیر نهایی با شمارهٔ واقعی
                 var (values, _) = BuildValueMap(employee, template, number, jalaliDate);
 
-                // ورودی‌های دستی کاربر، مقادیر پیش‌فرض را بازنویسی می‌کنند (مثلاً فیلدهای بدون داده در Excel)
+                // ورودی‌های دستی کاربر، مقادیر پیش‌فرض را بازنویسی می‌کنند (مثلاً فیلدهای بدون داده در Excel).
+                // فیلدهای سیستمی (شمارهٔ نامه، تاریخ و ساعت صدور) هرگز بازنویسی نمی‌شوند؛ وگرنه متن
+                // پیش‌نمایش (مثلاً شمارهٔ احتمالی) به‌جای شمارهٔ واقعی ثبت‌شده داخل نامه می‌رفت.
                 foreach (var kv in request.ManualValues)
+                {
+                    if (SystemKeys.Contains(kv.Key)) continue;
                     values[kv.Key] = kv.Value ?? string.Empty;
+                }
 
                 // بررسی فیلدهای الزامی بدون مقدار (فقط هشدار، مانع صدور نمی‌شود)
                 var placeholders = await _templates.GetPlaceholdersAsync(template.Id, ct);
@@ -202,11 +222,11 @@ public class LetterIssueService : ILetterIssueService
 INSERT INTO Letters
 (LetterNumber, JalaliYear, Serial, IssuedAtUtc, JalaliDate, IssuedTime, EmployeeId,
  SnapFirstName, SnapLastName, SnapNationalId, SnapMembershipNo, SnapPosition, SnapUnit,
- TemplateId, SnapTemplateTitle, DataSnapshotJson, PrintCount, Description, IsDeleted)
+ TemplateId, SnapTemplateTitle, DataSnapshotJson, PrintCount, Description, IsDeleted, OfflineStation)
 VALUES
 (@LetterNumber, @JalaliYear, @Serial, @IssuedAtUtc, @JalaliDate, @IssuedTime, @EmployeeId,
  @SnapFirstName, @SnapLastName, @SnapNationalId, @SnapMembershipNo, @SnapPosition, @SnapUnit,
- @TemplateId, @SnapTemplateTitle, @DataSnapshotJson, 0, @Description, 0);
+ @TemplateId, @SnapTemplateTitle, @DataSnapshotJson, 0, @Description, 0, @OfflineStation);
 SELECT last_insert_rowid();",
                     new
                     {
@@ -226,7 +246,8 @@ SELECT last_insert_rowid();",
                         TemplateId = template.Id,
                         SnapTemplateTitle = template.Title,
                         DataSnapshotJson = dataJson,
-                        request.Description
+                        request.Description,
+                        OfflineStation = DataLocation.OfflineStationForInsert
                     }, tx);
 
                 letter = new Letter
@@ -310,6 +331,15 @@ FROM Letters WHERE Id = @letterId AND IsDeleted = 0;", new { letterId });
 
         if (letter is null)
             return Result.Failure<IssuedLetterResult>("نامهٔ موردنظر یافت نشد یا حذف شده است.");
+
+        if (letter.TemplateId is null && (letter.SnapTemplateTitle ?? string.Empty).StartsWith(OnboardingTitlePrefix, StringComparison.Ordinal))
+        {
+            var path = db.ExecuteScalar<string?>("SELECT ArchivePdfPath FROM Letters WHERE Id = @letterId;", new { letterId });
+            return Result.Failure<IssuedLetterResult>(
+                "این شماره برای یکی از فایل‌های «پذیرش نیروی جدید» صادر شده است.\n" +
+                "برای چاپ دوباره، فایل را از پوشهٔ همان پذیرش (بخش پذیرش ← سابقهٔ پذیرش‌ها) باز و چاپ کنید." +
+                (string.IsNullOrWhiteSpace(path) ? string.Empty : "\n\nمسیر فایل:\n" + path));
+        }
 
         var template = letter.TemplateId is null ? null : await _templates.GetByIdAsync(letter.TemplateId.Value, ct);
         if (template is null)
@@ -442,10 +472,10 @@ FROM Letters WHERE Id = @letterId AND IsDeleted = 0;", new { letterId });
                 newId = db.ExecuteScalar<long>(@"
 INSERT INTO Letters
 (LetterNumber, JalaliYear, Serial, IssuedAtUtc, JalaliDate, IssuedTime,
- SnapTemplateTitle, PrintCount, Description, IsManualEntry, IsDeleted)
+ SnapTemplateTitle, PrintCount, Description, IsManualEntry, IsDeleted, OfflineStation)
 VALUES
 (@LetterNumber, @JalaliYear, @Serial, @IssuedAtUtc, @JalaliDate, @IssuedTime,
- @SnapTemplateTitle, 0, @Description, 1, 0);
+ @SnapTemplateTitle, 0, @Description, 1, 0, @OfflineStation);
 SELECT last_insert_rowid();",
                     new
                     {
@@ -456,7 +486,8 @@ SELECT last_insert_rowid();",
                         JalaliDate = jalaliDate,
                         IssuedTime = time,
                         SnapTemplateTitle = "ثبت دستی شماره",
-                        Description = string.IsNullOrWhiteSpace(description) ? null : description
+                        Description = string.IsNullOrWhiteSpace(description) ? null : description,
+                        OfflineStation = DataLocation.OfflineStationForInsert
                     }, tx);
 
                 tx.Commit();
@@ -477,7 +508,7 @@ SELECT last_insert_rowid();",
             LetterId = newId,
             LetterNumber = number,
             JalaliYear = year,
-            Serial = serial,
+            Serial = NumberGenerator.DisplaySerial(serial),
             JalaliDate = jalaliDate,
             Time = time,
             Description = description
@@ -485,7 +516,8 @@ SELECT last_insert_rowid();",
 
         // ثبت سطر اکسل: اگر خطا بدهد (مثلاً فایل باز است)، شماره همچنان معتبر و ثبت‌شده می‌ماند؛
         // فقط به‌عنوان هشدار برمی‌گردد.
-        var excelResult = _manualLog.AppendEntry(jalaliDate, time, number, year, serial, description, registeredBy);
+        var excelResult = _manualLog.AppendEntry(jalaliDate, time, number, year,
+            NumberGenerator.DisplaySerial(serial), description, registeredBy);
         if (excelResult.IsFailure)
         {
             result.ExcelWarning = excelResult.Error;

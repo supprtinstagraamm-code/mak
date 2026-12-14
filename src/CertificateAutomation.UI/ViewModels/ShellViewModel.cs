@@ -27,6 +27,7 @@ public partial class ShellViewModel : ObservableObject
     private readonly IReminderService _reminderService;
     private readonly AdvancedSearchViewModel _advancedSearch;
     private readonly OnboardingViewModel _onboarding;
+    private readonly ISharedDataService _sharing;
 
     public ShellViewModel(
         ThemeManager theme,
@@ -42,8 +43,10 @@ public partial class ShellViewModel : ObservableObject
         RemindersViewModel reminders,
         IReminderService reminderService,
         AdvancedSearchViewModel advancedSearch,
-        OnboardingViewModel onboarding)
+        OnboardingViewModel onboarding,
+        ISharedDataService sharing)
     {
+        _sharing = sharing;
         _theme = theme;
         _settings = settings;
         _session = session;
@@ -63,6 +66,112 @@ public partial class ShellViewModel : ObservableObject
         _settingsPage.OnSettingsSaved = RefreshHeader;
 
         _currentPage = dashboard;
+
+        // وضعیت پوشهٔ مشترک / حالت اضطراری (رویدادها از رشتهٔ پس‌زمینه می‌آیند)
+        _sharing.StatusChanged += (_, status) => OnUi(() => ApplySharingStatus(status));
+        _sharing.Synced += (_, report) => OnUi(() => _ = OnSyncedAsync(report));
+        ApplySharingStatus(_sharing.GetStatus());
+    }
+
+    private static void OnUi(Action action)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess()) action();
+        else dispatcher.BeginInvoke(action);
+    }
+
+    // ------------------------------------------------------------------ پوشهٔ مشترک و حالت اضطراری
+
+    [ObservableProperty] private bool _isShared;
+    [ObservableProperty] private bool _isOffline;
+    [ObservableProperty] private string _sharingPillText = string.Empty;
+    [ObservableProperty] private string _offlineBannerText = string.Empty;
+    [ObservableProperty] private bool _isSyncing;
+
+    private SharingMode _lastMode = SharingMode.Standalone;
+
+    private void ApplySharingStatus(SharingStatus status)
+    {
+        var wasOffline = _lastMode == SharingMode.Offline;
+        _lastMode = status.Mode;
+
+        IsShared = status.Mode != SharingMode.Standalone;
+        IsOffline = status.Mode == SharingMode.Offline;
+
+        SharingPillText = status.Mode switch
+        {
+            SharingMode.Online => $"متصل به پوشهٔ مشترک • سیستم {Fa(status.StationPrefix)}",
+            SharingMode.Offline => "حالت قطع شبکه",
+            _ => string.Empty
+        };
+
+        var pending = status.PendingCount > 0
+            ? $" {Fa(status.PendingCount.ToString())} مورد منتظر انتقال است."
+            : string.Empty;
+
+        OfflineBannerText = status.IsManualOffline
+            ? $"حالت قطع شبکه (دستی) فعال است. نامه‌ها با پیش‌شمارهٔ {Fa(status.StationPrefix)} صادر می‌شوند.{pending} " +
+              "برای انتقال و برگشت به حالت عادی، «اتصال و همگام‌سازی» را بزنید."
+            : $"ارتباط با پوشهٔ مشترک قطع است؛ کار روی کپی همین سیستم ادامه دارد و نامه‌ها با پیش‌شمارهٔ " +
+              $"{Fa(status.StationPrefix)} صادر می‌شوند.{pending} به‌محض وصل شدن، همه‌چیز خودکار منتقل می‌شود.";
+
+        // اگر حالت عوض شد، صفحهٔ فعلی با داده‌های درست دوباره بارگذاری شود
+        if (wasOffline != IsOffline)
+            _ = CurrentPage.OnNavigatedToAsync();
+    }
+
+    private static string Fa(string text) => CertificateAutomation.Domain.Common.PersianDate.ToPersianDigits(text);
+
+    private async Task OnSyncedAsync(SyncReport report)
+    {
+        await _settings.LoadAsync();
+        RefreshHeader();
+        await CurrentPage.OnNavigatedToAsync();
+
+        if (report.LetterCount + report.OnboardingCount + report.PrintCount == 0) return;
+
+        var msg = "ارتباط با پوشهٔ مشترک برقرار شد و کارهای زمان قطع شبکه منتقل شد:\n\n" +
+                  $"• نامه و شمارهٔ ثبت‌شده: {Fa(report.LetterCount.ToString())}\n" +
+                  $"• پذیرش نیروی جدید: {Fa(report.OnboardingCount.ToString())}\n" +
+                  $"• سابقهٔ چاپ: {Fa(report.PrintCount.ToString())}\n" +
+                  $"• فایل خروجی کپی‌شده: {Fa(report.FileCount.ToString())}";
+
+        if (report.Numbers.Count > 0)
+            msg += "\n\nشماره‌ها (بدون تغییر، با پیش‌شمارهٔ همین سیستم):\n" +
+                   string.Join("، ", report.Numbers.Take(20).Select(Fa)) +
+                   (report.Numbers.Count > 20 ? $" و {Fa((report.Numbers.Count - 20).ToString())} مورد دیگر" : string.Empty);
+
+        if (report.Warnings.Count > 0)
+            msg += "\n\nتوجه:\n" + string.Join("\n", report.Warnings);
+
+        System.Windows.MessageBox.Show(msg, "همگام‌سازی انجام شد",
+            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information,
+            System.Windows.MessageBoxResult.OK,
+            System.Windows.MessageBoxOptions.RtlReading | System.Windows.MessageBoxOptions.RightAlign);
+    }
+
+    /// <summary>دکمهٔ نوار حالت اضطراری: تلاش فوری برای اتصال و انتقال.</summary>
+    [RelayCommand]
+    private async Task SyncNowAsync()
+    {
+        if (IsSyncing) return;
+        try
+        {
+            IsSyncing = true;
+            var result = await _sharing.SyncNowAsync();
+            if (result.IsFailure)
+            {
+                System.Windows.MessageBox.Show(result.Error, "اتصال به پوشهٔ مشترک",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning,
+                    System.Windows.MessageBoxResult.OK,
+                    System.Windows.MessageBoxOptions.RtlReading | System.Windows.MessageBoxOptions.RightAlign);
+            }
+        }
+        finally
+        {
+            IsSyncing = false;
+            ApplySharingStatus(_sharing.GetStatus());
+        }
     }
 
     [ObservableProperty] private PageViewModelBase _currentPage;

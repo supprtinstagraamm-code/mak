@@ -400,6 +400,11 @@ public partial class OnboardingViewModel : PageViewModelBase
 
             var batch = result.Value;
             var notes = new List<string>();
+
+            var numbered = batch.Files.Where(f => !string.IsNullOrEmpty(f.LetterNumber)).ToList();
+            if (numbered.Count > 0)
+                notes.Add("شماره‌های رسمی ثبت‌شده در سوابق نامه‌ها:\n• " +
+                          string.Join("\n• ", numbered.Select(f => $"{f.Title}: {f.LetterNumber}")));
             if (batch.Warnings.Count > 0)
                 notes.Add("هشدارها:\n• " + string.Join("\n• ", batch.Warnings));
 
@@ -440,7 +445,7 @@ public partial class OnboardingViewModel : PageViewModelBase
                        (notes.Count > 0 ? "\n\n" + string.Join("\n\n", notes) : string.Empty);
 
             ShowMessage(body, "پذیرش نیروی جدید",
-                notes.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+                notes.Count > (numbered.Count > 0 ? 1 : 0) ? MessageBoxImage.Warning : MessageBoxImage.Information);
 
             if (!print) OpenPath(batch.Folder);
             StatusMessage = head;

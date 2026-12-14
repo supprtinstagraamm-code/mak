@@ -47,10 +47,13 @@ public class ZipBackupManager : IBackupService
 
             try
             {
-                // ۱) پایگاه داده
-                var dbPath = AppPaths.DatabaseFile;
-                if (File.Exists(dbPath))
-                    File.Copy(dbPath, Path.Combine(tempDir, "certdb.sqlite"), overwrite: true);
+                // ۱) پایگاه داده — با Backup API خود SQLite تا حتی وقتی سیستم‌های دیگر (پوشهٔ مشترک)
+                // هم‌زمان می‌نویسند، یک کپی سالم و یکپارچه گرفته شود.
+                using (var src = (Microsoft.Data.Sqlite.SqliteConnection)_factory.Create())
+                using (var dst = SqliteConnectionFactory.Open(Path.Combine(tempDir, "certdb.sqlite"), wal: false))
+                {
+                    src.BackupDatabase(dst);
+                }
 
                 // ۲) فایل bootstrap (مسیر پایگاه داده)
                 if (File.Exists(AppPaths.BootstrapFile))
@@ -105,6 +108,10 @@ public class ZipBackupManager : IBackupService
         if (!File.Exists(zipPath))
             return Result.Failure($"فایل پشتیبان یافت نشد:\n{zipPath}");
 
+        if (DataLocation.IsOffline)
+            return Result.Failure(
+                "در حالت قطع شبکه (حالت اضطراری) بازیابی نسخهٔ پشتیبان ممکن نیست؛ پس از برقراری ارتباط دوباره تلاش کنید.");
+
         try
         {
             // پیش از بازیابی، از وضعیت فعلی یک نسخهٔ ایمنی می‌گیریم تا اگر بازیابی اشتباه بود، برگشت‌پذیر باشد.
@@ -124,16 +131,14 @@ public class ZipBackupManager : IBackupService
                 if (!File.Exists(srcDb))
                     return Result.Failure("فایل پشتیبان معتبر نیست (پایگاه داده در آن یافت نشد).");
 
-                // بستن اتصال‌های احتمالی WAL پیش از جایگزینی فایل
+                // ۱) بازگردانی پایگاه داده — با Backup API روی همان دیتابیس فعلی (محلی یا پوشهٔ مشترک)،
+                // بدون جایگزینی فایل؛ پس اتصال سیستم‌های دیگر هم خراب نمی‌شود.
                 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-
-                // ۱) بازگردانی پایگاه داده
-                var destDb = AppPaths.DatabaseFile;
-                Directory.CreateDirectory(Path.GetDirectoryName(destDb)!);
-                // فایل‌های جانبی WAL/SHM قدیمی حذف شوند تا با دیتابیس جدید تداخل نکنند.
-                foreach (var side in new[] { destDb + "-wal", destDb + "-shm" })
-                    if (File.Exists(side)) File.Delete(side);
-                File.Copy(srcDb, destDb, overwrite: true);
+                using (var src = SqliteConnectionFactory.Open(srcDb, wal: false))
+                using (var dst = (Microsoft.Data.Sqlite.SqliteConnection)_factory.Create())
+                {
+                    src.BackupDatabase(dst);
+                }
 
                 // ۲) بازگردانی قالب‌ها
                 var srcTemplates = Path.Combine(extractDir, "Templates");

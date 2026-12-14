@@ -22,16 +22,27 @@ public static class AppPaths
     public static string DefaultOutputFolder => Path.Combine(Root, "Output");
     public static string DefaultBackupFolder => Path.Combine(Root, "Backups");
 
-    /// <summary>کتابخانهٔ داخلی فایل‌های «پذیرش نیروی جدید».</summary>
-    public static string OnboardingFilesFolder => Path.Combine(Root, "OnboardingFiles");
+    /// <summary>کتابخانهٔ فایل‌های «پذیرش نیروی جدید» — بسته به حالت (مستقل / مشترک / اضطراری).</summary>
+    public static string OnboardingFilesFolder => DataLocation.CurrentOnboardingFolder;
 
-    /// <summary>فایل اکسل سوابق «ثبت دستی شماره» (ابزار شناور و موارد مشابه).</summary>
-    public static string ManualNumbersExcelFile => Path.Combine(Root, "ManualNumbers.xlsx");
+    /// <summary>فایل اکسل سوابق «ثبت دستی شماره» — بسته به حالت (مستقل / مشترک / اضطراری).</summary>
+    public static string ManualNumbersExcelFile => DataLocation.CurrentManualExcelFile;
+
+    /// <summary>مسیرهای محلی حالت مستقل (رفتار قبلی برنامه).</summary>
+    public static string LocalOnboardingFilesFolder => Path.Combine(Root, "OnboardingFiles");
+    public static string LocalManualNumbersExcelFile => Path.Combine(Root, "ManualNumbers.xlsx");
+    public static string LocalDatabaseFile => Path.Combine(LoadConfig().DatabaseFolder, "certdb.sqlite");
+
+    /// <summary>تنظیمات مخصوص همین سیستم (چاپگر، جای ابزار شناور) که نباید بین سیستم‌ها مشترک باشد.</summary>
+    public static string MachineSettingsFile => Path.Combine(Root, "machine-settings.json");
 
     private static BootstrapConfig? _config;
 
-    /// <summary>مسیر کامل فایل پایگاه داده.</summary>
-    public static string DatabaseFile => Path.Combine(LoadConfig().DatabaseFolder, "certdb.sqlite");
+    /// <summary>مسیر کامل فایل پایگاه دادهٔ «فعلی» (محلی، مشترک یا کپی اضطراری).</summary>
+    public static string DatabaseFile => DataLocation.CurrentDatabaseFile;
+
+    /// <summary>بارگذاری دوبارهٔ bootstrap.json (مثلاً وقتی برنامهٔ دیگری آن را عوض کرده).</summary>
+    public static void ReloadConfig() => _config = null;
 
     /// <summary>ساخت تمام پوشه‌های موردنیاز در اولین اجرا.</summary>
     public static void EnsureFolders()
@@ -42,8 +53,19 @@ public static class AppPaths
         Directory.CreateDirectory(DefaultTemplatesFolder);
         Directory.CreateDirectory(DefaultOutputFolder);
         Directory.CreateDirectory(DefaultBackupFolder);
-        Directory.CreateDirectory(OnboardingFilesFolder);
+        Directory.CreateDirectory(LocalOnboardingFilesFolder);
         Directory.CreateDirectory(LoadConfig().DatabaseFolder);
+
+        // در حالت مشترک/اضطراری پوشه‌های مربوط هم ساخته می‌شوند (اگر در دسترس باشند).
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(DatabaseFile)!);
+            Directory.CreateDirectory(OnboardingFilesFolder);
+        }
+        catch
+        {
+            // پوشهٔ شبکه در دسترس نیست؛ تصمیمش با بخش اتصال است.
+        }
     }
 
     public static BootstrapConfig LoadConfig()
@@ -81,4 +103,16 @@ public static class AppPaths
 public class BootstrapConfig
 {
     public string DatabaseFolder { get; set; } = string.Empty;
+
+    /// <summary>پوشهٔ مشترک شبکه (مثلاً \\PC1\Share\CertAuto). خالی = حالت مستقل.</summary>
+    public string? SharedFolder { get; set; }
+
+    /// <summary>شمارهٔ این سیستم در فهرست سیستم‌های پوشهٔ مشترک (۱، ۲، ۳ ...).</summary>
+    public int? StationId { get; set; }
+
+    /// <summary>شناسهٔ یکتای این سیستم (برای پیدا کردن ردیفش در جدول Stations).</summary>
+    public string? StationKey { get; set; }
+
+    /// <summary>نام نمایشی این سیستم.</summary>
+    public string? StationName { get; set; }
 }

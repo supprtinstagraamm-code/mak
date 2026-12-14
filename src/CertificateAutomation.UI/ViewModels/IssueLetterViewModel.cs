@@ -412,9 +412,12 @@ public partial class IssueLetterViewModel : PageViewModelBase
             LoadPrinters();
 
             // شمارهٔ نمایشی (قطعی نیست)
-            PreviewNumber = await _numbers.PeekNextAsync();
+            _offlinePreviewNumber = await _numbers.PeekNextAsync();
+            IsOfflineNumbering = _numbers.IsOfflineNumbering;
+            PreviewNumber = _offlinePreviewNumber;
             _baseSerial = await _numbers.GetLastSerialAsync(PersianDate.CurrentYear) + 1;
             PreviewSerial = _baseSerial;
+            SyncNumberField();
             Copies = SelectedTemplate.DefaultCopies;
             StatusMessage = null;
         }
@@ -452,20 +455,40 @@ public partial class IssueLetterViewModel : PageViewModelBase
     /// <summary>وقتی سریال پیشنهادی تغییر کرد، رشتهٔ نمایشی شماره هم به‌روز می‌شود.</summary>
     partial void OnPreviewSerialChanged(int value)
     {
-        // شماره را با همان قالب تنظیمات بازسازی می‌کنیم.
-        PreviewNumber = _numbers.FormatNumber(PersianDate.CurrentYear, value);
+        // در حالت اضطراری شماره از شمارندهٔ جداگانهٔ همین سیستم است و با + و − عوض نمی‌شود.
+        PreviewNumber = IsOfflineNumbering
+            ? _offlinePreviewNumber
+            : _numbers.FormatNumber(PersianDate.CurrentYear, value);
+        SyncNumberField();
+    }
+
+    /// <summary>شمارهٔ نمایشی را در ردیف «شمارهٔ نامه» جدول پیش‌نمایش هم نشان می‌دهد.</summary>
+    private void SyncNumberField()
+    {
+        var field = Fields.FirstOrDefault(f => f.Key == "شماره_نامه");
+        if (field is not null) field.Value = PreviewNumber;
     }
 
     /// <summary>افزایش شمارهٔ پیشنهادی (دکمهٔ +).</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanAdjustNumber))]
     private void IncreaseNumber() => PreviewSerial++;
 
     /// <summary>کاهش شمارهٔ پیشنهادی (دکمهٔ −). پایین‌تر از شمارهٔ خودکار بعدی نمی‌رود.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanAdjustNumber))]
     private void DecreaseNumber()
     {
         if (PreviewSerial > _baseSerial) PreviewSerial--;
     }
+
+    private bool CanAdjustNumber() => !IsOfflineNumbering;
+
+    private string _offlinePreviewNumber = string.Empty;
+
+    /// <summary>true در حالت اضطراری: شماره با پیش‌شمارهٔ این سیستم صادر می‌شود.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(IncreaseNumberCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DecreaseNumberCommand))]
+    private bool _isOfflineNumbering;
 
     /// <summary>صدور نهایی. تنها نقطه‌ای که شماره مصرف می‌شود.</summary>
     [RelayCommand]
@@ -485,7 +508,7 @@ public partial class IssueLetterViewModel : PageViewModelBase
                 Description = Description,
                 Copies = Math.Max(1, Copies),
                 // اگر کاربر شماره را با + جلو برده، همان را ترجیح بده؛ اگر دست‌نخورده بود null.
-                PreferredSerial = PreviewSerial > _baseSerial ? PreviewSerial : null,
+                PreferredSerial = !IsOfflineNumbering && PreviewSerial > _baseSerial ? PreviewSerial : null,
                 PrintImmediately = false
             };
 

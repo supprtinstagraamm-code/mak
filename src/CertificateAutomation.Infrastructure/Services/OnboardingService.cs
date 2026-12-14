@@ -12,6 +12,7 @@ using CertificateAutomation.Domain.Common;
 using CertificateAutomation.Domain.Entities;
 using CertificateAutomation.Infrastructure.Data;
 using CertificateAutomation.Infrastructure.Word;
+using Dapper;
 
 namespace CertificateAutomation.Infrastructure.Services;
 
@@ -25,6 +26,8 @@ public class OnboardingService : IOnboardingService
     private readonly ISettingsService _settings;
     private readonly IAuditRepository _audit;
     private readonly IAppLogger _logger;
+    private readonly ISqliteConnectionFactory _factory;
+    private readonly IAtomicSerialAllocator _allocator;
 
     public OnboardingService(
         IOnboardingRepository repo,
@@ -33,8 +36,12 @@ public class OnboardingService : IOnboardingService
         IPrintService printService,
         ISettingsService settings,
         IAuditRepository audit,
-        IAppLogger logger)
+        IAppLogger logger,
+        ISqliteConnectionFactory factory,
+        IAtomicSerialAllocator allocator)
     {
+        _factory = factory;
+        _allocator = allocator;
         _repo = repo;
         _engine = engine;
         _scanner = scanner;
@@ -218,7 +225,22 @@ public class OnboardingService : IOnboardingService
                 var ext = string.IsNullOrEmpty(file.Extension) ? Path.GetExtension(src) : file.Extension;
                 var dest = Path.Combine(folder, UniqueName(usedNames, SafeName(file.Title), ext));
 
-                if (file.IsFillable)
+                string? letterNumber = null;
+
+                if (file.IsFillable && NeedsOfficialNumber(file))
+                {
+                    // این فایل {{شماره_نامه}} دارد: شمارهٔ رسمی از همان شمارندهٔ مشترک نامه‌ها گرفته و
+                    // در سوابق نامه‌ها ثبت می‌شود؛ رزرو شماره و ساخت فایل در یک تراکنش‌اند
+                    // (اگر ساخت فایل شکست بخورد، شماره مصرف نمی‌شود).
+                    var numbered = FillWithOfficialNumber(file, src, dest, values, request, fullName);
+                    if (numbered.IsFailure)
+                    {
+                        warnings.Add($"«{file.Title}»: {numbered.Error}");
+                        continue;
+                    }
+                    letterNumber = numbered.Value;
+                }
+                else if (file.IsFillable)
                 {
                     var fill = _engine.Fill(src, dest, values);
                     if (fill.IsFailure)
@@ -239,7 +261,8 @@ public class OnboardingService : IOnboardingService
                     Path = dest,
                     Paper = file.Paper,
                     IsFillable = file.IsFillable,
-                    Copies = Math.Max(1, file.Copies)
+                    Copies = Math.Max(1, file.Copies),
+                    LetterNumber = letterNumber
                 });
             }
 
@@ -260,7 +283,8 @@ public class OnboardingService : IOnboardingService
                 {
                     o.Title,
                     Paper = o.PaperLabel,
-                    Kind = o.IsFillable ? "پرشدنی" : "بدون پر کردن"
+                    Kind = o.IsFillable ? "پرشدنی" : "بدون پر کردن",
+                    Number = o.LetterNumber
                 })),
                 OutputFolder = folder,
                 FileCount = outputs.Count,
@@ -288,6 +312,82 @@ public class OnboardingService : IOnboardingService
         }
     }
 
+    private static bool NeedsOfficialNumber(OnboardingFile file)
+        => !string.IsNullOrWhiteSpace(file.PlaceholdersText) &&
+           file.PlaceholdersText!.Split('|', StringSplitOptions.RemoveEmptyEntries)
+               .Any(k => OnboardingFieldCatalog.Normalize(k) == OnboardingFieldCatalog.NumberKey);
+
+    /// <summary>
+    /// رزرو شمارهٔ رسمی + ثبت در سوابق نامه‌ها + ساخت فایل، همه در یک تراکنش.
+    /// در حالت اضطراری همان شمارهٔ با پیش‌شمارهٔ سیستم گرفته می‌شود.
+    /// </summary>
+    private Result<string> FillWithOfficialNumber(
+        OnboardingFile file, string src, string dest, Dictionary<string, string> baseValues,
+        OnboardingRequest request, string fullName)
+    {
+        using var db = _factory.Create();
+        using var tx = db.BeginTransaction();
+        try
+        {
+            var year = PersianDate.CurrentYear;
+            var (allocYear, serial, number) = _allocator.AllocateSerialInTransaction(db, tx, year);
+
+            var values = new Dictionary<string, string>(baseValues, StringComparer.Ordinal)
+            {
+                [OnboardingFieldCatalog.NumberKey] = number
+            };
+
+            values.TryGetValue(OnboardingFieldCatalog.FirstName, out var first);
+            values.TryGetValue(OnboardingFieldCatalog.LastName, out var last);
+            values.TryGetValue(OnboardingFieldCatalog.NationalId, out var nid);
+
+            var fill = _engine.Fill(src, dest, values);
+            if (fill.IsFailure)
+            {
+                tx.Rollback();
+                return Result.Failure<string>(fill.Error!);
+            }
+
+            db.Execute(@"
+INSERT INTO Letters
+(LetterNumber, JalaliYear, Serial, IssuedAtUtc, JalaliDate, IssuedTime,
+ SnapFirstName, SnapLastName, SnapNationalId, SnapTemplateTitle, DataSnapshotJson,
+ PrintCount, ArchivePdfPath, Description, IsManualEntry, IsDeleted, OfflineStation)
+VALUES
+(@LetterNumber, @JalaliYear, @Serial, @IssuedAtUtc, @JalaliDate, @IssuedTime,
+ @First, @Last, @Nid, @Title, @Json,
+ 0, @Path, @Description, 0, 0, @OfflineStation);",
+                new
+                {
+                    LetterNumber = number,
+                    JalaliYear = allocYear,
+                    Serial = serial,
+                    IssuedAtUtc = DateTime.UtcNow.ToString("o"),
+                    JalaliDate = values.TryGetValue("تاریخ", out var d) ? d : PersianDate.Today(),
+                    IssuedTime = PersianDate.CurrentTime(),
+                    First = first,
+                    Last = last,
+                    Nid = string.IsNullOrWhiteSpace(nid) ? null : nid,
+                    Title = LetterIssueService.OnboardingTitlePrefix + file.Title,
+                    Json = JsonSerializer.Serialize(values),
+                    Path = dest,
+                    Description = $"پذیرش «{fullName}» — گروه {request.GroupName}",
+                    OfflineStation = DataLocation.OfflineStationForInsert
+                }, tx);
+
+            tx.Commit();
+            _logger.Info($"شمارهٔ {number} برای فایل پذیرش «{file.Title}» ({fullName}) ثبت شد.");
+            return Result.Success(number);
+        }
+        catch (Exception ex)
+        {
+            try { tx.Rollback(); } catch { /* ignore */ }
+            _logger.Error($"ثبت شمارهٔ رسمی برای فایل پذیرش «{file.Title}» ناموفق بود.", ex);
+            try { if (File.Exists(dest)) File.Delete(dest); } catch { /* ignore */ }
+            return Result.Failure<string>($"گرفتن شمارهٔ رسمی ممکن نشد و این فایل ساخته نشد: {ex.Message}");
+        }
+    }
+
     /// <summary>مقادیر فرم + کلیدهای خودکار (نام کامل، تاریخ امروز، نوع نیرو و ...).</summary>
     private static Dictionary<string, string> BuildValues(OnboardingRequest request)
     {
@@ -300,6 +400,7 @@ public class OnboardingService : IOnboardingService
 
         values["نام_کامل"] = $"{first} {last}".Trim();
         values["تاریخ_امروز"] = PersianDate.Today();
+        values["تاریخ"] = PersianDate.Today();
         values["ساعت"] = PersianDate.CurrentTime();
         values["نوع_نیرو"] = request.GroupName;
         values["گروه"] = request.GroupName;

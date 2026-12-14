@@ -47,6 +47,16 @@ public partial class App : System.Windows.Application
             _logger = _services.GetRequiredService<IAppLogger>();
             _logger.Info("برنامه شروع شد.");
 
+            // ۰) پوشهٔ مشترک: تعیین حالت (متصل / حالت اضطراری) پیش از باز شدن پایگاه داده
+            var sharing = _services.GetRequiredService<ISharedDataService>();
+            var prepared = sharing.PrepareAtStartup();
+            if (prepared.IsFailure)
+            {
+                ShowError(prepared.Error!);
+                Shutdown(1);
+                return;
+            }
+
             // ۱) ساخت یا ارتقای پایگاه داده
             var init = _services.GetRequiredService<DbInitializer>().Initialize();
             if (init.IsFailure)
@@ -75,6 +85,9 @@ public partial class App : System.Windows.Application
             // ۵) آیکون سینی سیستم و بررسی دوره‌ای یادآورها (حتی وقتی پنجره مخفی است)
             _tray = new TrayNotificationService(shell, _services, _logger);
             _tray.Start();
+
+            // ۶) بررسی دوره‌ای پوشهٔ مشترک، تازه‌سازی کپی محلی و همگام‌سازی خودکار پس از قطع شبکه
+            sharing.Start();
         }
         catch (Exception ex)
         {
