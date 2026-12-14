@@ -59,6 +59,20 @@ jobs:
           $stamp = Resolve-Path app\src\CertificateAutomation.NumberStamp\bin\Release\net8.0-windows\NumberStamp.exe
           dotnet run --project qa-src\qa\Shooter -c Release -- $exe app\SampleData\Employees.xlsx out\shots $stamp *>&1 | Tee-Object -FilePath out\shooter-console.log
 
+      - name: Prepare emergency (offline) mode and shoot
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $root = "$env:ProgramData\CertificateAutomation"
+          New-Item -ItemType Directory -Force "$root\Replica" | Out-Null
+          Copy-Item "$root\Data\certdb.sqlite" "$root\Replica\certdb.sqlite" -Force
+          if (Test-Path "$root\Data\certdb.sqlite-wal") { Copy-Item "$root\Data\certdb.sqlite-wal" "$root\Replica\certdb.sqlite-wal" -Force }
+          if (Test-Path "$root\Templates") { Copy-Item "$root\Templates" "$root\Replica\Templates" -Recurse -Force }
+          $cfg = @{ DatabaseFolder = "$root\Data"; SharedFolder = "\\nonexistent-pc\share"; StationId = 2; StationName = "QA-PC" } | ConvertTo-Json
+          Set-Content -Path "$root\bootstrap.json" -Value $cfg -Encoding UTF8
+          $exe = Resolve-Path app\src\CertificateAutomation.UI\bin\Release\net8.0-windows\CertificateAutomation.exe
+          dotnet run --project qa-src\qa\Shooter -c Release -- $exe app\SampleData\Employees.xlsx out\shots-offline none offline *>&1 | Tee-Object -FilePath out\shooter-offline.log
+
       - name: Push results to ui-qa-shots
         shell: bash
         run: |

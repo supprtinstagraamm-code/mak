@@ -9,6 +9,7 @@ using FlaUI.UIA3;
 // usage: Shooter <app.exe> <employees.xlsx> <outDir> [stamp.exe]
 var exe = args[0]; var excel = Path.GetFullPath(args[1]); var outDir = args[2];
 var stampExe = args.Length > 3 ? args[3] : null;
+var offlineMode = args.Length > 4 && args[4] == "offline";
 Directory.CreateDirectory(outDir);
 var log = new List<string>();
 int n = 0;
@@ -69,6 +70,49 @@ void Step(string name, Action a)
 
 DismissModals("startup");
 Step("dashboard", () => Shot("dashboard", main));
+
+if (offlineMode)
+{
+    Step("offline-issue", () =>
+    {
+        if (!Nav("صدور نامه")) return;
+        Shot("offline-issue-letter", main);
+        var list = main.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataGrid));
+        var row = list?.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataItem));
+        if (row != null) { row.Click(); Thread.Sleep(600); }
+        var next = Find(main, "مرحلهٔ بعد ◄") ?? Find(main, "مرحلهٔ بعد");
+        if (next != null) { next.Click(); Thread.Sleep(1200); }
+        Shot("offline-issue-step2", main);
+        var tplGrid = main.FindAllDescendants(cf => cf.ByControlType(ControlType.DataGrid)).LastOrDefault();
+        var tplRow = tplGrid?.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataItem));
+        if (tplRow != null) { tplRow.Click(); Thread.Sleep(600); }
+        next = Find(main, "مرحلهٔ بعد ◄") ?? Find(main, "مرحلهٔ بعد");
+        if (next != null) { next.Click(); Thread.Sleep(2000); }
+        DismissModals("offline-preview");
+        Shot("offline-issue-preview", main);
+    });
+    Step("offline-settings", () =>
+    {
+        if (!Nav("تنظیمات")) return;
+        Thread.Sleep(1500);
+        var dlg = main.ModalWindows.FirstOrDefault();
+        if (dlg is null) { Find(main, "ورود مدیر")?.Click(); Thread.Sleep(2000); dlg = main.ModalWindows.FirstOrDefault(); }
+        if (dlg != null)
+        {
+            dlg.FindFirstDescendant(cf => cf.ByAutomationId("PasswordBox"))?.Focus();
+            Keyboard.Type("admin123");
+            Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN);
+            Thread.Sleep(2000);
+            DismissModals("after-login");
+        }
+        var r2 = main.BoundingRectangle; Mouse.MoveTo(new System.Drawing.Point(r2.X + r2.Width / 2, r2.Y + r2.Height / 2));
+        for (var i = 0; i < 12; i++) { Mouse.Scroll(-3); Thread.Sleep(40); }
+        Shot("offline-settings-sharing", main);
+    });
+    try { app.Kill(); } catch { }
+    File.WriteAllLines(Path.Combine(outDir, "log.txt"), log);
+    return 0;
+}
 
 Step("hover", () =>
 {
@@ -166,6 +210,9 @@ Step("settings", () =>
         DismissModals("after-login");
     }
     Shot("settings-top", main);
+    var r1 = main.BoundingRectangle; Mouse.MoveTo(new System.Drawing.Point(r1.X + r1.Width / 2, r1.Y + r1.Height / 2));
+    for (var i = 0; i < 12; i++) { Mouse.Scroll(-3); Thread.Sleep(40); }
+    Shot("settings-sharing-card", main);
     var r = main.BoundingRectangle; Mouse.MoveTo(new System.Drawing.Point(r.X + r.Width / 2, r.Y + r.Height / 2));
     for (var i = 0; i < 25; i++) { Mouse.Scroll(-3); Thread.Sleep(40); }
     Shot("settings-bottom", main);
