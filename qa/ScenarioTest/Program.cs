@@ -60,11 +60,25 @@ static class Orchestrator
         var linkA = Path.Combine(work, "linkA");
         var rootA = Path.Combine(work, "StationA");
         var rootB = Path.Combine(work, "StationB");
+        var rootC = Path.Combine(work, "StationC");
         Directory.CreateDirectory(share);
         Junction(linkA, share, true);
 
         try
         {
+            Log("== 0) ارتقای دیتابیس نسخهٔ قبلی (v4) به نسخهٔ جدید");
+            RunChild(rootC, "init");
+            DowngradeToV4(Path.Combine(rootC, "Data", "certdb.sqlite"));
+            RunChild(rootC, "issue-manual", "1", "after-upgrade");
+            using (var c = new SqliteConnection($"Data Source={Path.Combine(rootC, "Data", "certdb.sqlite")};Pooling=False"))
+            {
+                c.Open();
+                Check(c.ExecuteScalar<long>("SELECT COUNT(*) FROM pragma_table_info('Letters') WHERE name='OfflineStation';") == 1
+                      && c.ExecuteScalar<long>("SELECT Version FROM SchemaVersion;") == 5
+                      && c.ExecuteScalar<long>("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('Stations','OfflineSequences','SyncBatches');") == 3,
+                    "دیتابیس v4 به v5 ارتقا یافت و صدور شماره کار می‌کند");
+            }
+
             Log("== 1) سیستم الف مستقل: داده‌های اولیه + آزمون باگ شمارهٔ پیش‌نمایش");
             RunChild(rootA, "standalone-setup", Path.Combine(work, "templates-src"));
 
@@ -107,7 +121,27 @@ static class Orchestrator
             RunChild(rootA, "sync-crash-after-db");   // ثبت در دیتابیس مشترک، سپس «خرابی» پیش از بستن جلسه
             RunChild(rootA, "sync");                  // اجرای دوباره: نباید تکراری ثبت شود
 
-            Log("== 10) بررسی نهایی دیتابیس مشترک");
+            Log("== 10) تازه‌سازی کپی محلی پس از همگام‌سازی ناموفق، و قطع دوباره بلافاصله");
+            Junction(linkA, share, false);
+            RunChild(rootA, "auto-offline-issue");
+            Junction(linkA, share, true);
+            RunChild(rootB, "issue-manual", "1", "diverge");   // شناسه‌ها در پوشهٔ مشترک و کپی محلی متفاوت شوند
+            var staleOut = RunChild(rootA, "sync-no-refresh");
+            var staleNumber = staleOut.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("STALE-NUMBER="))?.Substring(13) ?? "";
+            Junction(linkA, share, false);
+            RunChild(rootA, "stale-offline-print", staleNumber);
+            Junction(linkA, share, true);
+            RunChild(rootA, "sync");
+            using (var c = new SqliteConnection($"Data Source={Path.Combine(share, "Data", "certdb.sqlite")};Pooling=False"))
+            {
+                c.Open();
+                var printedRight = c.ExecuteScalar<long>("SELECT PrintCount FROM Letters WHERE LetterNumber = @n;", new { n = staleNumber });
+                var wrongPrinted = c.ExecuteScalar<long>("SELECT COALESCE(SUM(PrintCount),0) FROM Letters WHERE Description LIKE 'diverge%';");
+                Check(staleNumber.Length > 0 && printedRight == 1 && wrongPrinted == 0,
+                    $"چاپ ثبت‌شده روی کپی محلیِ تازه‌نشده به نامهٔ درست رسید ({staleNumber}: {printedRight}؛ نامهٔ دیگر: {wrongPrinted})");
+            }
+
+            Log("== 11) بررسی نهایی دیتابیس مشترک");
             Verify(Path.Combine(share, "Data", "certdb.sqlite"), share);
         }
         catch (Exception ex)
@@ -119,6 +153,14 @@ static class Orchestrator
         Log(Fails == 0 ? "RESULT: ALL PASSED" : $"RESULT: {Fails} FAILED");
         File.WriteAllLines(reportFile, Report);
         return Fails == 0 ? 0 : 1;
+    }
+
+    static void DowngradeToV4(string db)
+    {
+        using var c = new SqliteConnection($"Data Source={db};Pooling=False");
+        c.Open();
+        c.Execute("PRAGMA journal_mode=DELETE; ALTER TABLE Letters DROP COLUMN OfflineStation; DROP TABLE Stations; DROP TABLE OfflineSequences; DROP TABLE SyncBatches; UPDATE SchemaVersion SET Version = 4;");
+        Log($"    downgraded to v4: version={c.ExecuteScalar<long>("SELECT Version FROM SchemaVersion;")}");
     }
 
     static void Verify(string db, string share)
@@ -137,13 +179,13 @@ static class Orchestrator
             $"شماره‌های عادی پیوسته و بدون فاصله‌اند (۱ تا {normal.Count})");
 
         var offline = rows.Where(r => r.OfflineStation is not null).ToList();
-        Check(offline.Count == 7, $"همهٔ نامه‌های حالت قطع شبکه منتقل شده‌اند ({offline.Count} از ۷)");
+        Check(offline.Count == 9, $"همهٔ نامه‌های حالت قطع شبکه منتقل شده‌اند ({offline.Count} از ۹)");
         Check(offline.All(r => r.LetterNumber.StartsWith("001-")), "همهٔ شماره‌های حالت قطع شبکهٔ الف پیش‌شمارهٔ 001- دارند");
         var seqs = offline.Select(r => int.Parse(r.LetterNumber.Split('/').Last())).OrderBy(x => x).ToList();
         Check(seqs.SequenceEqual(Enumerable.Range(1, offline.Count)), "شمارندهٔ اضطراری الف بین دو قطعی ادامه پیدا کرده (۱، ۲، ۳ ...)");
 
         var batches = c.ExecuteScalar<long>("SELECT COUNT(*) FROM SyncBatches;");
-        Check(batches == 3, $"سه دستهٔ همگام‌سازی ثبت شده (واقعی: {batches})");
+        Check(batches == 5, $"پنج دستهٔ همگام‌سازی ثبت شده (واقعی: {batches})");
         var seq = c.ExecuteScalar<long>("SELECT LastSerial FROM OfflineSequences WHERE StationId = 1;");
         Check(seq == offline.Count, $"شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده ({seq})");
 
@@ -286,6 +328,46 @@ static class Child
                     // بازگرداندن جلسه با DatabaseApplied=false تا اجرای بعدی مجبور به بررسی SyncBatches شود
                     File.WriteAllText(DataLocation.SessionFile, sessionJson);
                     Console.WriteLine("session restored to simulate crash before close");
+                    break;
+                }
+                case "sync-no-refresh":
+                {
+                    // شبیه‌سازی: همگام‌سازی انجام شود ولی تازه‌سازی کپی محلی بعدش شکست بخورد
+                    // (کپی محلی قدیمی + حصار پایان جلسه باقی بماند).
+                    var session = DataLocation.ReadSession()!;
+                    string number;
+                    using (var db = SqliteConnectionFactory.Open(DataLocation.ReplicaDatabaseFile, wal: false, readOnly: true))
+                        number = db.ExecuteScalar<string>("SELECT LetterNumber FROM Letters WHERE Id > @w ORDER BY Id DESC LIMIT 1;",
+                            new { w = session.Watermarks["Letters"] });
+                    var backup = DataLocation.ReplicaDatabaseFile + ".pre";
+                    File.Copy(DataLocation.ReplicaDatabaseFile, backup, true);
+                    var r = await Get<ISharedDataService>().SyncNowAsync();
+                    Ok(r.IsSuccess, "همگام‌سازی: " + (r.IsSuccess ? string.Join("، ", r.Value.Numbers) : r.Error));
+                    SqliteConnection.ClearAllPools();
+                    File.Copy(backup, DataLocation.ReplicaDatabaseFile, true);
+                    var rm = typeof(DataLocation).Assembly.GetType("CertificateAutomation.Infrastructure.Sharing.ReplicaManager")!;
+                    var fence = (string)rm.GetMethod("FenceTriggersSql")!.Invoke(null, null)!;
+                    using (var db = SqliteConnectionFactory.Open(DataLocation.ReplicaDatabaseFile, wal: false))
+                        db.Execute(fence);
+                    Console.WriteLine("STALE-NUMBER=" + number);
+                    break;
+                }
+                case "stale-offline-print":
+                {
+                    Ok(DataLocation.IsOffline, "روی کپی محلیِ تازه‌نشده در حالت قطع شبکه باز شد");
+                    var r = await Get<ILetterIssueService>().IssueManualNumberAsync("stale-offline", "QA");
+                    Ok(r.IsSuccess && r.Value.LetterNumber.StartsWith("001-"),
+                        "صدور روی کپی محلیِ تازه‌نشده (حصار قبلی برداشته شد): " + (r.IsSuccess ? r.Value.LetterNumber : r.Error));
+                    long replicaId;
+                    using (var db = SqliteConnectionFactory.Open(DataLocation.ReplicaDatabaseFile, wal: false, readOnly: true))
+                        replicaId = db.ExecuteScalar<long>("SELECT Id FROM Letters WHERE LetterNumber = @n;", new { n = a[1] });
+                    // ثبت چاپ با شناسهٔ کپی محلی (بدون شماره) تا تطبیق با «شماره» در همگام‌سازی آزموده شود
+                    await Get<ILetterRepository>().RegisterPrintAsync(new CertificateAutomation.Domain.Entities.PrintJob
+                    {
+                        LetterId = replicaId, PrinterName = "QA", Copies = 1, PrintedAt = DateTime.UtcNow,
+                        Status = CertificateAutomation.Domain.Enums.PrintStatus.Success
+                    });
+                    Console.WriteLine($"printed old letter {a[1]} (replica id {replicaId})");
                     break;
                 }
                 default: throw new Exception("unknown command " + a[0]);
