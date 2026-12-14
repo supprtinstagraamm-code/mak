@@ -19,10 +19,12 @@ public class ZipBackupManager : IBackupService
     private readonly ISqliteConnectionFactory _factory;
     private readonly ISettingsService _settings;
     private readonly IAppLogger _logger;
+    private readonly IPasswordHasher _hasher;
 
-    public ZipBackupManager(ISqliteConnectionFactory factory, ISettingsService settings, IAppLogger logger)
+    public ZipBackupManager(ISqliteConnectionFactory factory, ISettingsService settings, IAppLogger logger, IPasswordHasher hasher)
     {
         _factory = factory;
+        _hasher = hasher;
         _settings = settings;
         _logger = logger;
     }
@@ -134,11 +136,22 @@ public class ZipBackupManager : IBackupService
                 // ۱) بازگردانی پایگاه داده — با Backup API روی همان دیتابیس فعلی (محلی یا پوشهٔ مشترک)،
                 // بدون جایگزینی فایل؛ پس اتصال سیستم‌های دیگر هم خراب نمی‌شود.
                 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                SharingState kept;
                 using (var src = SqliteConnectionFactory.Open(srcDb, wal: false))
                 using (var dst = (Microsoft.Data.Sqlite.SqliteConnection)_factory.Create())
                 {
+                    kept = SharingState.Read(dst);
                     src.BackupDatabase(dst);
                 }
+
+                // نسخهٔ پشتیبان ممکن است از نسخهٔ قدیمی‌تر برنامه باشد: اسکیما ارتقا می‌یابد.
+                var init = new DbInitializer(_factory, _hasher, _logger).Initialize();
+                if (init.IsFailure) return Result.Failure("بازیابی انجام شد اما ارتقای پایگاه داده ممکن نشد: " + init.Error);
+
+                // شمارنده‌ها هرگز عقب نمی‌روند (شماره‌ای که پس از تاریخ پشتیبان روی کاغذ رفته، دوباره صادر نمی‌شود)
+                // و فهرست سیستم‌های متصل به پوشهٔ مشترک حفظ می‌شود.
+                using (var db = _factory.Create())
+                    kept.WriteBack(db);
 
                 // ۲) بازگردانی قالب‌ها
                 var srcTemplates = Path.Combine(extractDir, "Templates");
@@ -215,5 +228,60 @@ public class ZipBackupManager : IBackupService
     {
         try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); }
         catch (Exception ex) { _logger.Warn($"حذف پوشهٔ موقت ناموفق بود: {ex.Message}"); }
+    }
+
+    /// <summary>داده‌هایی که بازیابی نسخهٔ پشتیبان نباید عقب ببرد.</summary>
+    private sealed class SharingState
+    {
+        private List<(long JalaliYear, long LastSerial, string Format)> _numbers = new();
+        private List<(long StationId, long JalaliYear, long LastSerial)> _offline = new();
+        private List<(long Id, string StationKey, string? Name, string? MachineName, string? LastSeenUtc, string? AppVersion, string CreatedAt)> _stations = new();
+        private List<(string BatchId, long? StationId, string AppliedAtUtc, long LetterCount, string? Details)> _batches = new();
+
+        private static bool HasTable(System.Data.IDbConnection db, string name) =>
+            db.ExecuteScalar<long>("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=@name;", new { name }) > 0;
+
+        public static SharingState Read(System.Data.IDbConnection db)
+        {
+            var s = new SharingState();
+            if (HasTable(db, "NumberSequences"))
+                s._numbers = db.Query<(long, long, string)>("SELECT JalaliYear, LastSerial, Format FROM NumberSequences;").ToList();
+            if (HasTable(db, "OfflineSequences"))
+                s._offline = db.Query<(long, long, long)>("SELECT StationId, JalaliYear, LastSerial FROM OfflineSequences;").ToList();
+            if (HasTable(db, "Stations"))
+                s._stations = db.Query<(long, string, string?, string?, string?, string?, string)>(
+                    "SELECT Id, StationKey, Name, MachineName, LastSeenUtc, AppVersion, CreatedAt FROM Stations;").ToList();
+            if (HasTable(db, "SyncBatches"))
+                s._batches = db.Query<(string, long?, string, long, string?)>(
+                    "SELECT BatchId, StationId, AppliedAtUtc, LetterCount, Details FROM SyncBatches;").ToList();
+            return s;
+        }
+
+        public void WriteBack(System.Data.IDbConnection db)
+        {
+            using var tx = db.BeginTransaction();
+            var now = DateTime.UtcNow.ToString("o");
+            foreach (var n in _numbers)
+                db.Execute(@"
+INSERT INTO NumberSequences (JalaliYear, LastSerial, Format, UpdatedAt) VALUES (@y, @s, @f, @now)
+ON CONFLICT(JalaliYear) DO UPDATE SET LastSerial = MAX(LastSerial, excluded.LastSerial);",
+                    new { y = n.JalaliYear, s = n.LastSerial, f = n.Format, now }, tx);
+            foreach (var o in _offline)
+                db.Execute(@"
+INSERT INTO OfflineSequences (StationId, JalaliYear, LastSerial) VALUES (@a, @y, @s)
+ON CONFLICT(StationId, JalaliYear) DO UPDATE SET LastSerial = MAX(LastSerial, excluded.LastSerial);",
+                    new { a = o.StationId, y = o.JalaliYear, s = o.LastSerial }, tx);
+            foreach (var st in _stations)
+                db.Execute(@"
+INSERT OR REPLACE INTO Stations (Id, StationKey, Name, MachineName, LastSeenUtc, AppVersion, CreatedAt)
+VALUES (@Id, @StationKey, @Name, @MachineName, @LastSeenUtc, @AppVersion, @CreatedAt);",
+                    new { st.Id, st.StationKey, st.Name, st.MachineName, st.LastSeenUtc, st.AppVersion, st.CreatedAt }, tx);
+            foreach (var b in _batches)
+                db.Execute(@"
+INSERT OR IGNORE INTO SyncBatches (BatchId, StationId, AppliedAtUtc, LetterCount, Details)
+VALUES (@BatchId, @StationId, @AppliedAtUtc, @LetterCount, @Details);",
+                    new { b.BatchId, b.StationId, b.AppliedAtUtc, b.LetterCount, b.Details }, tx);
+            tx.Commit();
+        }
     }
 }

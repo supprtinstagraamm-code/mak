@@ -63,13 +63,17 @@ public interface ILetterIssueService
     Task<Result<IssuedLetterResult>> IssueAsync(IssueLetterRequest request, CancellationToken ct = default);
 
     /// <summary>چاپ مجدد یک نامه با همان شماره و همان مقادیر قبلی.</summary>
-    Task<Result<IssuedLetterResult>> ReprintAsync(long letterId, string? printerName, int copies, CancellationToken ct = default);
+    Task<Result<IssuedLetterResult>> ReprintAsync(long letterId, string? printerName, int copies, string? letterNumber = null, CancellationToken ct = default);
 
     /// <summary>چاپ یک سند تولیدشده و ثبت سابقهٔ چاپ. شمارندهٔ چاپ نامه افزایش می‌یابد.</summary>
-    Task<Result> PrintDocumentAsync(long letterId, string documentPath, string? printerName, int copies, CancellationToken ct = default);
+    /// <param name="letterNumber">
+    /// شمارهٔ نامه؛ اگر داده شود، نامه با شماره‌اش پیدا می‌شود (نه فقط شناسه). این برای وقتی است که
+    /// بین صدور و چاپ، کارهای حالت قطع شبکه به پوشهٔ مشترک منتقل شده و شناسهٔ نامه عوض شده باشد.
+    /// </param>
+    Task<Result> PrintDocumentAsync(long letterId, string documentPath, string? printerName, int copies, string? letterNumber = null, CancellationToken ct = default);
 
     /// <summary>ساخت خروجی PDF از یک نامه و ذخیرهٔ مسیر آن.</summary>
-    Task<Result<string>> ExportPdfAsync(long letterId, string docxPath, CancellationToken ct = default);
+    Task<Result<string>> ExportPdfAsync(long letterId, string docxPath, string? letterNumber = null, CancellationToken ct = default);
 
     /// <summary>
     /// «ثبت دستی شماره»: فقط شمارهٔ بعدی را به‌صورت اتمیک رزرو و در سوابق ثبت می‌کند،

@@ -12,4 +12,10 @@ public class PrintJob
     public DateTime PrintedAt { get; set; }
     public PrintStatus Status { get; set; }
     public string? ErrorText { get; set; }
+
+    /// <summary>
+    /// فقط برای ثبت (در دیتابیس ذخیره نمی‌شود): اگر داده شود، نامه با شماره‌اش پیدا می‌شود تا
+    /// پس از همگام‌سازی حالت قطع شبکه، سابقهٔ چاپ روی نامهٔ درست ثبت شود.
+    /// </summary>
+    public string? LetterNumber { get; set; }
 }

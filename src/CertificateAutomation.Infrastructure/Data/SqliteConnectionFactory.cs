@@ -37,16 +37,19 @@ public class SqliteConnectionFactory : ISqliteConnectionFactory
             : string.Equals(Path.GetFullPath(path), Path.GetFullPath(AppPaths.LocalDatabaseFile), StringComparison.OrdinalIgnoreCase)
               && !DataLocation.IsSharedConfigured;
 
-        return Open(path, useWal);
+        // فقط دیتابیس محلی حالت مستقل اجازهٔ «ساخته شدن» دارد. اگر فایل مشترک یا کپی محلی
+        // موقتاً پیدا نشود، به‌جای ساختن یک دیتابیس خالی (و شروع دوبارهٔ شماره‌ها از ۱) خطا می‌دهیم.
+        var mayCreate = string.Equals(Path.GetFullPath(path), Path.GetFullPath(AppPaths.LocalDatabaseFile), StringComparison.OrdinalIgnoreCase);
+        return Open(path, useWal, readOnly: false, create: mayCreate);
     }
 
     /// <summary>باز کردن یک فایل مشخص با تنظیمات امن برنامه.</summary>
-    public static SqliteConnection Open(string path, bool wal, bool readOnly = false)
+    public static SqliteConnection Open(string path, bool wal, bool readOnly = false, bool create = true)
     {
         var builder = new SqliteConnectionStringBuilder
         {
             DataSource = path,
-            Mode = readOnly ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWriteCreate,
+            Mode = readOnly ? SqliteOpenMode.ReadOnly : (create ? SqliteOpenMode.ReadWriteCreate : SqliteOpenMode.ReadWrite),
             Cache = SqliteCacheMode.Private,
             // بدون Pool: فایل بلافاصله پس از Dispose آزاد می‌شود. برای پوشهٔ شبکه و جایگزینی
             // کپی محلی ضروری است؛ برای برنامهٔ رومیزی تفاوت سرعت محسوسی ندارد.

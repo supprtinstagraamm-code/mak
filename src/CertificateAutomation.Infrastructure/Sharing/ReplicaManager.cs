@@ -57,6 +57,19 @@ internal static class ReplicaManager
         File.WriteAllText(DataLocation.ReplicaStateFile, JsonSerializer.Serialize(state));
     }
 
+    /// <summary>دفعهٔ بعد کپی محلی حتماً از نو ساخته شود.</summary>
+    public static void MarkStale()
+    {
+        try
+        {
+            var state = LoadState();
+            state.DbStamp = null;
+            state.DbRefreshedUtc = null;
+            SaveState(state);
+        }
+        catch { /* ignore */ }
+    }
+
     public static bool ReplicaExists => File.Exists(DataLocation.ReplicaDatabaseFile);
 
     public static DateTime? LastRefreshUtc
@@ -91,7 +104,7 @@ internal static class ReplicaManager
 
         if (force || !ReplicaExists || state.DbStamp != stamp || refreshedLongAgo)
         {
-            using (var src = SqliteConnectionFactory.Open(DataLocation.SharedDatabaseFile, wal: false))
+            using (var src = SqliteConnectionFactory.Open(DataLocation.SharedDatabaseFile, wal: false, create: false))
             {
                 templatesSource = src.ExecuteScalar<string?>("SELECT Value FROM Settings WHERE Key = @k;",
                     new { k = SettingKeys.TemplatesFolder });
@@ -178,9 +191,14 @@ internal static class ReplicaManager
             StartedAtUtc = DateTime.UtcNow.ToString("o")
         };
 
-        using (var db = SqliteConnectionFactory.Open(DataLocation.ReplicaDatabaseFile, wal: false))
+        using (var db = SqliteConnectionFactory.Open(DataLocation.ReplicaDatabaseFile, wal: false, create: false))
         using (var tx = db.BeginTransaction())
         {
+            // اگر کپی محلی پس از همگام‌سازی قبلی تازه نشده باشد (مثلاً شبکه دوباره بلافاصله قطع شده)،
+            // حصار پایان جلسهٔ قبل هنوز رویش است؛ برداشته می‌شود تا کار ادامه پیدا کند. ردیف‌های جلسهٔ قبل
+            // زیر Watermark جدید قرار می‌گیرند و دوباره منتقل نمی‌شوند.
+            db.Execute(DropFenceTriggersSql(), transaction: tx);
+
             foreach (var table in TrackedTables)
                 session.Watermarks[table] = db.ExecuteScalar<long?>($"SELECT MAX(Id) FROM {table};", transaction: tx) ?? 0;
 
@@ -260,6 +278,10 @@ BEGIN SELECT RAISE(ABORT, '{msg}'); END;");
         }
         return sb.ToString();
     }
+
+    public static string DropFenceTriggersSql() => string.Concat(
+        TrackedTables.Concat(new[] { "ReminderNotifications", "OfflineSequences" })
+            .Select(t => $"DROP TRIGGER IF EXISTS offline_fence_{t};\n"));
 
     /// <summary>تعداد ردیف‌های ثبت‌شده در حالت اضطراری (برای نمایش «در انتظار همگام‌سازی»).</summary>
     public static int CountPending(OfflineSession session)

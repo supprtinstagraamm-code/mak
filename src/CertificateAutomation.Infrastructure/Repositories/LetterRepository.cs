@@ -152,17 +152,35 @@ ArchivePdfPath, Description, IsManualEntry, IsDeleted, DeletedAt, DeletedBy";
         return Task.FromResult(stats);
     }
 
+    /// <summary>
+    /// شناسهٔ واقعی نامه در دیتابیس فعلی. اگر شماره داده شود، نامه با شماره پیدا می‌شود؛ چون پس از
+    /// همگام‌سازی حالت قطع شبکه، شناسهٔ نامه در پوشهٔ مشترک با شناسهٔ کپی محلی فرق دارد.
+    /// اگر پیدا نشود null برمی‌گردد (بهتر از تغییر دادن نامهٔ اشتباه).
+    /// </summary>
+    internal static long? ResolveLetterId(System.Data.IDbConnection db, long letterId, string? letterNumber,
+        System.Data.IDbTransaction? tx = null)
+    {
+        if (string.IsNullOrWhiteSpace(letterNumber)) return letterId;
+        return db.ExecuteScalar<long?>(
+            "SELECT Id FROM Letters WHERE LetterNumber = @n ORDER BY (Id = @id) DESC, Id LIMIT 1;",
+            new { n = letterNumber, id = letterId }, tx);
+    }
+
     public Task RegisterPrintAsync(PrintJob job, CancellationToken ct = default)
     {
         using var db = _factory.Create();
         using var tx = db.BeginTransaction();
+
+        var resolved = ResolveLetterId(db, job.LetterId, job.LetterNumber, tx);
+        if (resolved is null) return Task.CompletedTask;
+        var letterId = resolved.Value;
 
         db.Execute(@"
 INSERT INTO PrintJobs (LetterId, PrinterName, Copies, PrintedAt, Status, ErrorText)
 VALUES (@LetterId, @PrinterName, @Copies, @PrintedAt, @Status, @ErrorText);",
             new
             {
-                job.LetterId,
+                LetterId = letterId,
                 job.PrinterName,
                 job.Copies,
                 PrintedAt = (job.PrintedAt == default ? DateTime.UtcNow : job.PrintedAt).ToString("o"),
@@ -175,16 +193,19 @@ VALUES (@LetterId, @PrinterName, @Copies, @PrintedAt, @Status, @ErrorText);",
         {
             db.Execute(@"
 UPDATE Letters SET PrintCount = PrintCount + 1, LastPrintedAt = @now WHERE Id = @LetterId;",
-                new { job.LetterId, now = DateTime.UtcNow.ToString("o") }, tx);
+                new { LetterId = letterId, now = DateTime.UtcNow.ToString("o") }, tx);
         }
 
         tx.Commit();
         return Task.CompletedTask;
     }
 
-    public Task SoftDeleteAsync(long letterId, string deletedBy, CancellationToken ct = default)
+    public Task SoftDeleteAsync(long letterId, string deletedBy, string? letterNumber = null, CancellationToken ct = default)
     {
         using var db = _factory.Create();
+        var resolved = ResolveLetterId(db, letterId, letterNumber);
+        if (resolved is null) return Task.CompletedTask;
+        letterId = resolved.Value;
         db.Execute(@"
 UPDATE Letters SET IsDeleted = 1, DeletedAt = @now, DeletedBy = @deletedBy WHERE Id = @letterId;",
             new { letterId, deletedBy, now = DateTime.UtcNow.ToString("o") });

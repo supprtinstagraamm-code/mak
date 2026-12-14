@@ -154,9 +154,12 @@ public partial class SettingsViewModel : PageViewModelBase
                     MessageBoxResult.No, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign) != MessageBoxResult.Yes)
                 return;
 
+            // ابزار شناور در حین انتقال داده‌ها نباید روی دیتابیس قبلی شماره ثبت کند.
+            StopNumberStamp();
             var result = await _sharing.ConnectAsync(SharedFolderInput, StationNameInput);
             if (result.IsFailure)
             {
+                StartNumberStamp();
                 ShowMessage(result.Error!, "اتصال ناموفق", MessageBoxImage.Error);
                 return;
             }
@@ -181,9 +184,11 @@ public partial class SettingsViewModel : PageViewModelBase
         try
         {
             IsSharingBusy = true;
+            StopNumberStamp();
             var result = await _sharing.DisconnectAsync();
             if (result.IsFailure)
             {
+                StartNumberStamp();
                 ShowMessage(result.Error!, "قطع اتصال ناموفق", MessageBoxImage.Warning);
                 return;
             }
@@ -242,19 +247,36 @@ public partial class SettingsViewModel : PageViewModelBase
         return false;
     }
 
+    private static void StopNumberStamp()
+    {
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName("NumberStamp"))
+        {
+            try { p.Kill(); p.WaitForExit(3000); } catch { /* ignore */ }
+            finally { p.Dispose(); }
+        }
+    }
+
+    private void StartNumberStamp()
+    {
+        try
+        {
+            var stamp = System.IO.Path.Combine(AppContext.BaseDirectory, "NumberStamp.exe");
+            if (System.IO.File.Exists(stamp))
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(stamp) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"باز کردن ابزار شناور ناموفق بود: {ex.Message}");
+        }
+    }
+
     /// <summary>باز کردن دوبارهٔ برنامه و ابزار شناور تا تنظیم جدید پوشهٔ مشترک در هر دو اعمال شود.</summary>
     private void RestartApplication()
     {
         try
         {
-            foreach (var p in System.Diagnostics.Process.GetProcessesByName("NumberStamp"))
-            {
-                try { p.Kill(); p.WaitForExit(3000); } catch { /* ignore */ }
-            }
-
-            var stamp = System.IO.Path.Combine(AppContext.BaseDirectory, "NumberStamp.exe");
-            if (System.IO.File.Exists(stamp))
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(stamp) { UseShellExecute = true });
+            StopNumberStamp();
+            StartNumberStamp();
 
             var exe = Environment.ProcessPath;
             if (!string.IsNullOrWhiteSpace(exe))

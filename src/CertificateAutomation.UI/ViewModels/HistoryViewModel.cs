@@ -147,7 +147,7 @@ public partial class HistoryViewModel : PageViewModelBase
             IsBusy = true;
             StatusMessage = "در حال بازتولید سند...";
 
-            var regen = await _issueService.ReprintAsync(SelectedLetter.Id, null, 1);
+            var regen = await _issueService.ReprintAsync(SelectedLetter.Id, null, 1, SelectedLetter.LetterNumber);
             if (regen.IsFailure)
             {
                 ShowMessage(regen.Error!, "خطا", MessageBoxImage.Error);
@@ -159,7 +159,7 @@ public partial class HistoryViewModel : PageViewModelBase
             // چاپ سند بازتولیدشده (شمارندهٔ چاپ افزایش می‌یابد)
             var printerName = _settings.Get(SettingKeys.DefaultPrinter);
             var print = await _issueService.PrintDocumentAsync(
-                SelectedLetter.Id, docPath, string.IsNullOrWhiteSpace(printerName) ? null : printerName, 1);
+                SelectedLetter.Id, docPath, string.IsNullOrWhiteSpace(printerName) ? null : printerName, 1, SelectedLetter.LetterNumber);
 
             var msg = $"سند نامهٔ {SelectedLetter.LetterNumber} بازتولید شد.\n\n" +
                       (print.IsSuccess ? "✓ برای چاپ ارسال شد." : $"⚠ چاپ ناموفق بود: {print.Error}") +
@@ -210,7 +210,7 @@ public partial class HistoryViewModel : PageViewModelBase
         try
         {
             var number = SelectedLetter.LetterNumber;
-            await _letters.SoftDeleteAsync(SelectedLetter.Id, _session.UserName);
+            await _letters.SoftDeleteAsync(SelectedLetter.Id, _session.UserName, SelectedLetter.LetterNumber);
             await _audit.WriteAsync(new AuditEntry
             {
                 ActionType = "DeleteLetter",

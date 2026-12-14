@@ -532,7 +532,7 @@ public partial class IssueLetterViewModel : PageViewModelBase
             if (PrintAfterIssue)
             {
                 var printResult = await _issueService.PrintDocumentAsync(
-                    r.Letter.Id, r.GeneratedDocxPath, SelectedPrinter, Math.Max(1, Copies));
+                    r.Letter.Id, r.GeneratedDocxPath, SelectedPrinter, Math.Max(1, Copies), r.Letter.LetterNumber);
                 extraNotes.Add(printResult.IsSuccess
                     ? $"✓ برای چاپ ارسال شد ({Copies} نسخه)."
                     : $"⚠ چاپ ناموفق بود: {printResult.Error}");
@@ -542,7 +542,7 @@ public partial class IssueLetterViewModel : PageViewModelBase
             string? pdfPath = null;
             if (SavePdfAfterIssue)
             {
-                var pdfResult = await _issueService.ExportPdfAsync(r.Letter.Id, r.GeneratedDocxPath);
+                var pdfResult = await _issueService.ExportPdfAsync(r.Letter.Id, r.GeneratedDocxPath, r.Letter.LetterNumber);
                 if (pdfResult.IsSuccess)
                 {
                     pdfPath = pdfResult.Value;
@@ -637,10 +637,10 @@ public partial class IssueLetterViewModel : PageViewModelBase
                     var r = result.Value;
 
                     if (PrintAfterIssue)
-                        await _issueService.PrintDocumentAsync(r.Letter.Id, r.GeneratedDocxPath, SelectedPrinter, Math.Max(1, Copies));
+                        await _issueService.PrintDocumentAsync(r.Letter.Id, r.GeneratedDocxPath, SelectedPrinter, Math.Max(1, Copies), r.Letter.LetterNumber);
 
                     if (SavePdfAfterIssue)
-                        await _issueService.ExportPdfAsync(r.Letter.Id, r.GeneratedDocxPath);
+                        await _issueService.ExportPdfAsync(r.Letter.Id, r.GeneratedDocxPath, r.Letter.LetterNumber);
 
                     succeeded.Add($"{person.FullName} — شمارهٔ {r.Letter.LetterNumber}");
                 }

@@ -247,7 +247,7 @@ SELECT last_insert_rowid();",
                         SnapTemplateTitle = template.Title,
                         DataSnapshotJson = dataJson,
                         request.Description,
-                        OfflineStation = DataLocation.OfflineStationForInsert
+                        OfflineStation = DataLocation.OfflineStationFor(db)
                     }, tx);
 
                 letter = new Letter
@@ -320,9 +320,10 @@ SELECT last_insert_rowid();",
     /// بدون تولید شمارهٔ جدید. شمارندهٔ چاپ در لایهٔ چاپ (فاز ۶) افزایش می‌یابد.
     /// </summary>
     public async Task<Result<IssuedLetterResult>> ReprintAsync(
-        long letterId, string? printerName, int copies, CancellationToken ct = default)
+        long letterId, string? printerName, int copies, string? letterNumber = null, CancellationToken ct = default)
     {
         using var db = _factory.Create();
+        letterId = Repositories.LetterRepository.ResolveLetterId(db, letterId, letterNumber) ?? -1;
         var letter = db.QueryFirstOrDefault<Letter>(@"
 SELECT Id, LetterNumber, JalaliYear, Serial, JalaliDate, IssuedTime, EmployeeId,
        SnapFirstName, SnapLastName, SnapNationalId, SnapMembershipNo, SnapPosition, SnapUnit,
@@ -384,7 +385,7 @@ FROM Letters WHERE Id = @letterId AND IsDeleted = 0;", new { letterId });
 
     /// <summary>چاپ سند و ثبت سابقهٔ چاپ. شمارندهٔ چاپ نامه در صورت موفقیت افزایش می‌یابد.</summary>
     public async Task<Result> PrintDocumentAsync(
-        long letterId, string documentPath, string? printerName, int copies, CancellationToken ct = default)
+        long letterId, string documentPath, string? printerName, int copies, string? letterNumber = null, CancellationToken ct = default)
     {
         var effectiveCopies = Math.Max(1, copies);
         var result = await _renderer.PrintAsync(documentPath, printerName, effectiveCopies, ct);
@@ -393,6 +394,7 @@ FROM Letters WHERE Id = @letterId AND IsDeleted = 0;", new { letterId });
         await _letterRepo.RegisterPrintAsync(new PrintJob
         {
             LetterId = letterId,
+            LetterNumber = letterNumber,
             PrinterName = printerName,
             Copies = effectiveCopies,
             PrintedAt = DateTime.UtcNow,
@@ -407,7 +409,7 @@ FROM Letters WHERE Id = @letterId AND IsDeleted = 0;", new { letterId });
     }
 
     /// <summary>ساخت خروجی PDF از سند نامه و ذخیرهٔ مسیر آن در پایگاه داده.</summary>
-    public async Task<Result<string>> ExportPdfAsync(long letterId, string docxPath, CancellationToken ct = default)
+    public async Task<Result<string>> ExportPdfAsync(long letterId, string docxPath, string? letterNumber = null, CancellationToken ct = default)
     {
         if (!File.Exists(docxPath))
             return Result.Failure<string>($"فایل سند یافت نشد:\n{docxPath}");
@@ -422,13 +424,16 @@ FROM Letters WHERE Id = @letterId AND IsDeleted = 0;", new { letterId });
         try
         {
             using var db = _factory.Create();
-            db.Execute("UPDATE Letters SET ArchivePdfPath = @path WHERE Id = @id;",
-                new { path = pdfPath, id = letterId });
+            var resolved = Repositories.LetterRepository.ResolveLetterId(db, letterId, letterNumber);
+            if (resolved is not null)
+                db.Execute("UPDATE Letters SET ArchivePdfPath = @path WHERE Id = @id;",
+                    new { path = pdfPath, id = resolved.Value });
 
             // ثبت سابقهٔ ذخیرهٔ PDF
             await _letterRepo.RegisterPrintAsync(new PrintJob
             {
                 LetterId = letterId,
+                LetterNumber = letterNumber,
                 Copies = 1,
                 PrintedAt = DateTime.UtcNow,
                 Status = Domain.Enums.PrintStatus.SavedAsPdf
@@ -487,7 +492,7 @@ SELECT last_insert_rowid();",
                         IssuedTime = time,
                         SnapTemplateTitle = "ثبت دستی شماره",
                         Description = string.IsNullOrWhiteSpace(description) ? null : description,
-                        OfflineStation = DataLocation.OfflineStationForInsert
+                        OfflineStation = DataLocation.OfflineStationFor(db)
                     }, tx);
 
                 tx.Commit();

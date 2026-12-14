@@ -105,7 +105,8 @@ public class NumberGenerator : INumberGenerator, IAtomicSerialAllocator
     public (int Year, int Serial, string Number) AllocateSerialInTransaction(
         IDbConnection db, IDbTransaction tx, int jalaliYear, int? preferredSerial)
     {
-        if (DataLocation.IsOffline)
+        // تصمیم بر اساس دیتابیسی که اتصال واقعاً رویش باز است (نه حالت لحظه‌ای).
+        if (DataLocation.IsReplicaConnection(db))
             return AllocateOfflineInTransaction(db, tx, jalaliYear);
 
         // اگر ردیف سال وجود ندارد (اولین نامهٔ سال جدید)، ساخته می‌شود.

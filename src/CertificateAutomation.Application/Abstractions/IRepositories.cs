@@ -58,7 +58,7 @@ public interface ILetterRepository
     Task RegisterPrintAsync(PrintJob job, CancellationToken ct = default);
 
     /// <summary>حذف نرم؛ رکورد برای ممیزی باقی می‌ماند.</summary>
-    Task SoftDeleteAsync(long letterId, string deletedBy, CancellationToken ct = default);
+    Task SoftDeleteAsync(long letterId, string deletedBy, string? letterNumber = null, CancellationToken ct = default);
 }
 
 /// <summary>دسترسی به کاربران.</summary>

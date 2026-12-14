@@ -53,8 +53,24 @@ public class DbInitializer
             else if (version < CurrentSchemaVersion)
             {
                 _logger.Info($"ارتقای اسکیما از نسخه {version} به {CurrentSchemaVersion}.");
-                Migrate(db, version);
-                SetSchemaVersion(db, CurrentSchemaVersion);
+                // داخل یک تراکنش انحصاری: اگر چند سیستم هم‌زمان دیتابیس مشترک را ارتقا دهند،
+                // فقط اولی ارتقا می‌دهد و بقیه نسخهٔ جدید را می‌بینند.
+                db.Execute("BEGIN IMMEDIATE;");
+                try
+                {
+                    var current = GetSchemaVersion(db);
+                    if (current < CurrentSchemaVersion)
+                    {
+                        Migrate(db, current);
+                        SetSchemaVersion(db, CurrentSchemaVersion);
+                    }
+                    db.Execute("COMMIT;");
+                }
+                catch
+                {
+                    try { db.Execute("ROLLBACK;"); } catch { /* ignore */ }
+                    throw;
+                }
             }
 
             return Result.Success();
@@ -124,6 +140,12 @@ CREATE TABLE IF NOT EXISTS ReminderNotifications (
             // بخش «پذیرش نیروی جدید»: گروه‌ها، کتابخانهٔ فایل‌ها، پیوند فایل‌ها به گروه‌ها و سوابق پذیرش.
             db.Execute(OnboardingSchemaSql);
             SeedOnboardingGroups(db);
+        }
+
+        if (fromVersion < 5)
+        {
+            // کار چند سیستم و حالت اضطراری (ستون OfflineStation و جدول‌های همگام‌سازی).
+            ApplySharingSchema(db);
         }
     }
 

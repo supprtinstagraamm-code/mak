@@ -65,9 +65,12 @@ internal static class SyncEngine
         var excelEntries = new List<PendingExcelEntry>();
 
         // ۲) کپی محلی قفل می‌شود (BEGIN IMMEDIATE) تا تا پایان کار هیچ نوشتن جدیدی روی آن انجام نشود.
-        using (var rep = SqliteConnectionFactory.Open(DataLocation.ReplicaDatabaseFile, wal: false))
+        using (var rep = SqliteConnectionFactory.Open(DataLocation.ReplicaDatabaseFile, wal: false, create: false))
         using (var repTx = rep.BeginTransaction())
         {
+            // کپی دوباره پس از قفل: فایلی که بین کپی اول و قفل ساخته شده هم حتماً منتقل شود.
+            report.FileCount += FileTree.CopyNewer(DataLocation.OfflineOutputFolder, sharedOutput);
+
             if (!session.DatabaseApplied)
             {
                 using var sh = openShared(DataLocation.SharedDatabaseFile);
@@ -97,11 +100,12 @@ VALUES (@b, @s, @now, @c, @d);",
                     logger.Info($"دستهٔ {session.BatchId} قبلاً ثبت شده بود؛ تکرار نشد.");
                 }
 
-                shTx.Commit();
-
-                // سطرهای اکسل ثبت‌های دستی، پیش از حذف جلسه روی دیسک ذخیره می‌شوند تا گم نشوند.
+                // سطرهای اکسل ثبت‌های دستی پیش از Commit روی دیسک ذخیره می‌شوند (ادغام با سطرهای قبلی و
+                // بدون تکرار)، تا اگر برنامه درست بعد از Commit بسته شود هم گم نشوند.
                 if (excelEntries.Count > 0)
-                    File.WriteAllText(PendingExcelFile, JsonSerializer.Serialize(excelEntries));
+                    MergePendingExcel(excelEntries);
+
+                shTx.Commit();
 
                 session.DatabaseApplied = true;
                 DataLocation.WriteSession(session);
@@ -207,11 +211,21 @@ VALUES (@b, @s, @now, @c, @d);",
         }
 
         // مسیر PDF نامه‌های قدیمی‌تر که در حالت اضطراری خروجی گرفته‌اند
+        // نامه‌های قدیمی‌تر با «شماره» پیدا می‌شوند، نه شناسه؛ چون اگر کپی محلی پس از همگام‌سازی قبلی
+        // تازه نشده باشد، شناسه‌های آن با پوشهٔ مشترک یکی نیست.
+        long? SharedLetterIdFor(long replicaId)
+        {
+            var number = rep.ExecuteScalar<string?>("SELECT LetterNumber FROM Letters WHERE Id = @id;", new { id = replicaId }, repTx);
+            if (string.IsNullOrEmpty(number)) return null;
+            return sh.ExecuteScalar<long?>("SELECT Id FROM Letters WHERE LetterNumber = @n ORDER BY Id LIMIT 1;", new { n = number }, shTx);
+        }
+
         foreach (var row in rep.Query<(long Id, string Path)>(
                      $"SELECT Id, ArchivePdfPath FROM Letters WHERE Id <= {W("Letters")} AND ArchivePdfPath IS NOT NULL;", transaction: repTx))
         {
             if (!IsUnderOfflineFolder(row.Path)) continue;
-            sh.Execute("UPDATE Letters SET ArchivePdfPath = @p WHERE Id = @id;", new { p = rewrite(row.Path), id = row.Id }, shTx);
+            if (SharedLetterIdFor(row.Id) is not long target) continue;
+            sh.Execute("UPDATE Letters SET ArchivePdfPath = @p WHERE Id = @id;", new { p = rewrite(row.Path), id = target }, shTx);
         }
 
         // ---- سوابق چاپ
@@ -224,7 +238,8 @@ VALUES (@b, @s, @now, @c, @d);",
             var letterId = Convert.ToInt64(values["LetterId"]);
             var isNewLetter = letterMap.TryGetValue(letterId, out var mapped);
             if (isNewLetter) values["LetterId"] = mapped;
-            else if (!Exists("Letters", letterId)) continue;
+            else if (SharedLetterIdFor(letterId) is long target) values["LetterId"] = letterId = target;
+            else continue;
 
             Insert(sh, shTx, "PrintJobs", values, printCols);
             report.PrintCount++;
@@ -264,6 +279,7 @@ VALUES (@b, @s, @now, @c, @d);",
                 var id = Convert.ToInt64(eid);
                 var entity = Convert.ToString(values.GetValueOrDefault("EntityType"));
                 if (entity == "Letter" && letterMap.TryGetValue(id, out var nl)) values["EntityId"] = nl;
+                else if (entity == "Letter") values["EntityId"] = SharedLetterIdFor(id);
                 else if (entity == "Onboarding" && onboardingMap.TryGetValue(id, out var no)) values["EntityId"] = no;
             }
 
@@ -323,9 +339,47 @@ ON CONFLICT(StationId, JalaliYear) DO UPDATE SET LastSerial = MAX(LastSerial, ex
         return db.ExecuteScalar<long>("SELECT last_insert_rowid();", transaction: tx);
     }
 
+    private static List<PendingExcelEntry> ReadPendingExcel()
+    {
+        try
+        {
+            return File.Exists(PendingExcelFile)
+                ? JsonSerializer.Deserialize<List<PendingExcelEntry>>(File.ReadAllText(PendingExcelFile)) ?? new List<PendingExcelEntry>()
+                : new List<PendingExcelEntry>();
+        }
+        catch
+        {
+            return new List<PendingExcelEntry>();
+        }
+    }
+
+    private static void WritePendingExcel(List<PendingExcelEntry> entries)
+    {
+        if (entries.Count == 0)
+        {
+            if (File.Exists(PendingExcelFile)) File.Delete(PendingExcelFile);
+            return;
+        }
+
+        var tmp = PendingExcelFile + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(entries));
+        if (File.Exists(PendingExcelFile)) File.Replace(tmp, PendingExcelFile, null);
+        else File.Move(tmp, PendingExcelFile);
+    }
+
+    /// <summary>افزودن سطرها به فهرست انتظار؛ سطر با شمارهٔ تکراری دو بار اضافه نمی‌شود.</summary>
+    private static void MergePendingExcel(List<PendingExcelEntry> added)
+    {
+        var all = ReadPendingExcel();
+        var known = new HashSet<string>(all.Select(e => e.Number), StringComparer.Ordinal);
+        all.AddRange(added.Where(e => known.Add(e.Number)));
+        WritePendingExcel(all);
+    }
+
     /// <summary>
     /// ثبت سطرهای اکسل ثبت‌های دستی حالت اضطراری در فایل اکسل مشترک.
     /// اگر فایل اکسل باز باشد، دفعهٔ بعد دوباره تلاش می‌شود (چیزی گم نمی‌شود).
+    /// زیر قفل بین‌پردازه‌ای اجرا می‌شود تا برنامهٔ اصلی و ابزار شناور سطرها را دو بار ثبت نکنند.
     /// </summary>
     public static void FlushPendingExcel(IManualNumberLogService excelLog, IAppLogger logger)
     {
@@ -333,19 +387,28 @@ ON CONFLICT(StationId, JalaliYear) DO UPDATE SET LastSerial = MAX(LastSerial, ex
 
         try
         {
-            var entries = JsonSerializer.Deserialize<List<PendingExcelEntry>>(File.ReadAllText(PendingExcelFile))
-                          ?? new List<PendingExcelEntry>();
-
-            var remaining = new List<PendingExcelEntry>();
-            foreach (var e in entries)
+            DataLocation.WithReplicaLock(TimeSpan.FromSeconds(5), () =>
             {
-                var r = excelLog.AppendEntry(e.JalaliDate, e.Time, e.Number, e.Year, e.Serial, e.Description,
-                    $"(قطع شبکه) سیستم {DataLocation.StationId:000}");
-                if (r.IsFailure) remaining.Add(e);
-            }
+                var entries = ReadPendingExcel();
+                var remaining = new List<PendingExcelEntry>();
+                for (var i = 0; i < entries.Count; i++)
+                {
+                    var e = entries[i];
+                    var r = excelLog.AppendEntry(e.JalaliDate, e.Time, e.Number, e.Year, e.Serial, e.Description,
+                        $"(قطع شبکه) سیستم {DataLocation.StationId:000}");
+                    if (r.IsFailure)
+                    {
+                        // فایل اکسل باز یا قفل است؛ بقیه هم دفعهٔ بعد.
+                        remaining.AddRange(entries.Skip(i));
+                        break;
+                    }
 
-            if (remaining.Count == 0) File.Delete(PendingExcelFile);
-            else File.WriteAllText(PendingExcelFile, JsonSerializer.Serialize(remaining));
+                    // پس از هر سطر موفق فهرست به‌روز می‌شود تا اگر برنامه وسط کار بسته شد، سطری تکرار نشود.
+                    WritePendingExcel(entries.Skip(i + 1).ToList());
+                }
+
+                WritePendingExcel(remaining);
+            });
         }
         catch (Exception ex)
         {

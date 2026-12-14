@@ -45,7 +45,11 @@ public static class AppPaths
     public static string DatabaseFile => DataLocation.CurrentDatabaseFile;
 
     /// <summary>بارگذاری دوبارهٔ bootstrap.json (مثلاً وقتی برنامهٔ دیگری آن را عوض کرده).</summary>
-    public static void ReloadConfig() => _config = null;
+    public static void ReloadConfig() { lock (ConfigLock) { _config = null; _configStamp = DateTime.MinValue; } }
+
+    private static readonly object ConfigLock = new();
+    private static DateTime _configStamp = DateTime.MinValue;
+    private static long _configCheckedTicks;
 
     /// <summary>ساخت تمام پوشه‌های موردنیاز در اولین اجرا.</summary>
     public static void EnsureFolders()
@@ -71,34 +75,62 @@ public static class AppPaths
         }
     }
 
+    /// <summary>
+    /// تنظیمات راه‌انداز. اگر پردازهٔ دیگری (مثلاً برنامهٔ اصلی هنگام اتصال به پوشهٔ مشترک) فایل را
+    /// عوض کند، این پردازه هم حداکثر پس از یک ثانیه تنظیم جدید را می‌خواند.
+    /// </summary>
     public static BootstrapConfig LoadConfig()
     {
-        if (_config is not null) return _config;
-
-        try
+        lock (ConfigLock)
         {
-            if (File.Exists(BootstrapFile))
+            var now = Environment.TickCount64;
+            if (_config is not null && now - _configCheckedTicks < 1000) return _config;
+            _configCheckedTicks = now;
+
+            DateTime stamp;
+            try { stamp = File.Exists(BootstrapFile) ? File.GetLastWriteTimeUtc(BootstrapFile) : DateTime.MinValue; }
+            catch { stamp = _configStamp; }
+
+            if (_config is not null && stamp == _configStamp) return _config;
+
+            BootstrapConfig? loaded = null;
+            var readOk = true;
+            try
             {
-                var json = File.ReadAllText(BootstrapFile);
-                _config = JsonSerializer.Deserialize<BootstrapConfig>(json);
+                if (File.Exists(BootstrapFile))
+                    loaded = JsonSerializer.Deserialize<BootstrapConfig>(File.ReadAllText(BootstrapFile));
             }
-        }
-        catch
-        {
-            // فایل خراب: به مقادیر پیش‌فرض برمی‌گردیم تا برنامه بالا بیاید.
-            _config = null;
-        }
+            catch
+            {
+                // فایل در حال نوشته شدن یا خراب است؛ تنظیم قبلی را نگه می‌داریم و دفعهٔ بعد دوباره می‌خوانیم.
+                readOk = false;
+            }
 
-        _config ??= new BootstrapConfig { DatabaseFolder = Path.Combine(Root, "Data") };
-        return _config;
+            if (!readOk && _config is not null) return _config;
+
+            _config = loaded ?? new BootstrapConfig { DatabaseFolder = Path.Combine(Root, "Data") };
+            if (string.IsNullOrWhiteSpace(_config.DatabaseFolder))
+                _config.DatabaseFolder = Path.Combine(Root, "Data");
+            _configStamp = readOk ? stamp : DateTime.MinValue;
+            return _config;
+        }
     }
 
     public static void SaveConfig(BootstrapConfig config)
     {
         Directory.CreateDirectory(Root);
-        _config = config;
         var json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(BootstrapFile, json);
+        // نوشتن اتمیک: پردازهٔ دیگر هرگز فایل نیمه‌نوشته نمی‌بیند.
+        var tmp = BootstrapFile + ".tmp";
+        File.WriteAllText(tmp, json);
+        if (File.Exists(BootstrapFile)) File.Replace(tmp, BootstrapFile, null);
+        else File.Move(tmp, BootstrapFile);
+        lock (ConfigLock)
+        {
+            _config = config;
+            _configStamp = File.GetLastWriteTimeUtc(BootstrapFile);
+            _configCheckedTicks = Environment.TickCount64;
+        }
     }
 }
 

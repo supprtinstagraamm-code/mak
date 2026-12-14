@@ -149,6 +149,28 @@ public static class DataLocation
     /// </summary>
     public static int? OfflineStationForInsert => Mode == DataMode.Offline ? StationId : null;
 
+    /// <summary>
+    /// آیا این اتصال روی کپی محلی (حالت اضطراری) باز شده است؟ تصمیم «شمارهٔ عادی یا پیش‌شماره‌دار»
+    /// از روی خود اتصال گرفته می‌شود، نه حالت لحظه‌ای برنامه؛ چون اتصالی که کمی قبل از تغییر حالت
+    /// باز شده باید با همان دیتابیسی که رویش باز است سازگار بماند.
+    /// </summary>
+    public static bool IsReplicaConnection(System.Data.IDbConnection db)
+    {
+        var source = (db as Microsoft.Data.Sqlite.SqliteConnection)?.DataSource;
+        if (string.IsNullOrEmpty(source)) return false;
+        try
+        {
+            return string.Equals(Path.GetFullPath(source), Path.GetFullPath(ReplicaDatabaseFile), StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>شمارهٔ سیستم برای ستون Letters.OfflineStation، بر اساس دیتابیسی که اتصال رویش باز است.</summary>
+    public static int? OfflineStationFor(System.Data.IDbConnection db) => IsReplicaConnection(db) ? StationId : null;
+
     // ----------------------------------------------------------------- جلسهٔ اضطراری
 
     public static OfflineSession? ReadSession()

@@ -38,7 +38,7 @@ public class SharedDataService : ISharedDataService, IDisposable
         _logger = logger;
         _hasher = hasher;
         _excelLog = excelLog;
-        DataLocation.ModeChanged += _ => PublishStatus();
+        DataLocation.ModeChanged += _ => Task.Run(PublishStatus); // نه روی رشتهٔ رابط کاربری (ممکن است کپی محلی را بخواند)
     }
 
     public event EventHandler<SharingStatus>? StatusChanged;
@@ -117,6 +117,14 @@ public class SharedDataService : ISharedDataService, IDisposable
                         "اگر پوشه جابه‌جا شده، مسیر را در تنظیمات اصلاح کنید.");
                 return Result.Success();
             }
+
+            // پوشه در دسترس است ولی فایل داده‌ها نیست (مثلاً پوشه جابه‌جا شده): حالت اضطراری شروع نمی‌شود.
+            var folder = DataLocation.SharedFolder!;
+            var check = Task.Run(() => Directory.Exists(folder) && !File.Exists(DataLocation.SharedDatabaseFile));
+            if (check.Wait(ProbeTimeout) && check.Result)
+                return Result.Failure(
+                    $"پوشهٔ مشترک در دسترس است اما فایل داده‌ها در آن پیدا نشد:\n{DataLocation.SharedDatabaseFile}\n\n" +
+                    "اگر پوشه جابه‌جا شده، مسیر را در تنظیمات اصلاح کنید.");
 
             var error = WithLock(TimeSpan.FromSeconds(30), () => ReplicaManager.BeginSession(manual: false, _logger));
             if (error is not null)
@@ -279,11 +287,22 @@ ON CONFLICT(StationKey) DO UPDATE SET
             try
             {
                 report = SyncEngine.Run(session, OpenShared, EnsureSharedSchema, _logger);
-                ReplicaManager.Refresh(force: true, _logger);
             }
             catch (Exception ex)
             {
                 failure = ex;
+                return;
+            }
+
+            // همگام‌سازی انجام شده؛ اگر تازه‌سازی کپی محلی الان ممکن نشد، دفعهٔ بعد حتماً انجام می‌شود.
+            try
+            {
+                ReplicaManager.Refresh(force: true, _logger);
+            }
+            catch (Exception ex)
+            {
+                ReplicaManager.MarkStale();
+                _logger.Warn($"تازه‌سازی کپی محلی پس از همگام‌سازی فعلاً ممکن نشد (دوباره تلاش می‌شود): {ex.Message}");
             }
         });
 
@@ -510,7 +529,7 @@ ON CONFLICT(StationKey) DO UPDATE SET
                     if (File.Exists(AppPaths.LocalManualNumbersExcelFile) && !File.Exists(Path.Combine(folder, "ManualNumbers.xlsx")))
                         File.Copy(AppPaths.LocalManualNumbersExcelFile, Path.Combine(folder, "ManualNumbers.xlsx"));
 
-                    using (var sh = SqliteConnectionFactory.Open(sharedDb, wal: false))
+                    using (var sh = SqliteConnectionFactory.Open(sharedDb, wal: false, create: false))
                     {
                         var now = DateTime.UtcNow.ToString("o");
                         foreach (var (key, value) in new[]
@@ -533,7 +552,7 @@ ON CONFLICT(Key) DO UPDATE SET Value = @value, UpdatedAt = @now;", new { key, va
 
             // اسکیما هماهنگ و این سیستم ثبت شود
             EnsureSchema(sharedDb);
-            using (var sh = SqliteConnectionFactory.Open(sharedDb, wal: false))
+            using (var sh = SqliteConnectionFactory.Open(sharedDb, wal: false, create: false))
                 RegisterStation(sh, string.IsNullOrWhiteSpace(stationName) ? null : stationName.Trim());
 
             var config = AppPaths.LoadConfig();
@@ -577,7 +596,7 @@ ON CONFLICT(Key) DO UPDATE SET Value = @value, UpdatedAt = @now;", new { key, va
             }
 
             // آخرین داده‌های مشترک روی همین سیستم
-            using (var src = SqliteConnectionFactory.Open(DataLocation.SharedDatabaseFile, wal: false))
+            using (var src = SqliteConnectionFactory.Open(DataLocation.SharedDatabaseFile, wal: false, create: false))
             using (var dst = SqliteConnectionFactory.Open(AppPaths.LocalDatabaseFile, wal: true))
             {
                 src.BackupDatabase(dst);
@@ -598,6 +617,15 @@ ON CONFLICT(Key) DO UPDATE SET Value = @value, UpdatedAt = @now;", new { key, va
                          })
                 {
                     dst.Execute("UPDATE Settings SET Value = @value, UpdatedAt = @now WHERE Key = @key;", new { key, value, now });
+                }
+
+                // بقیهٔ مسیرهایی که نسبت به پوشهٔ مشترک ذخیره شده‌اند (مثل لوگو یا پوشهٔ پشتیبان)
+                // به مسیر کامل تبدیل می‌شوند تا پس از قطع اتصال هم معتبر بمانند.
+                foreach (var (key, value) in dst.Query<(string Key, string Value)>(
+                             "SELECT Key, Value FROM Settings WHERE Value LIKE @p;", new { p = DataLocation.SharedToken + "%" }).ToList())
+                {
+                    dst.Execute("UPDATE Settings SET Value = @v, UpdatedAt = @now WHERE Key = @key;",
+                        new { v = DataLocation.Expand(value), now, key });
                 }
             }
 
@@ -675,7 +703,7 @@ ON CONFLICT(Key) DO UPDATE SET Value = @value, UpdatedAt = @now;", new { key, va
 
     // ================================================================== کمکی
 
-    private static SqliteConnection OpenShared(string path) => SqliteConnectionFactory.Open(path, wal: false);
+    private static SqliteConnection OpenShared(string path) => SqliteConnectionFactory.Open(path, wal: false, create: false);
 
     private void EnsureSharedSchema() => EnsureSchema(DataLocation.SharedDatabaseFile);
 

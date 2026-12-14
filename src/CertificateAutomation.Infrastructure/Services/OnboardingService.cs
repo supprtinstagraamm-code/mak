@@ -372,7 +372,7 @@ VALUES
                     Json = JsonSerializer.Serialize(values),
                     Path = dest,
                     Description = $"پذیرش «{fullName}» — گروه {request.GroupName}",
-                    OfflineStation = DataLocation.OfflineStationForInsert
+                    OfflineStation = DataLocation.OfflineStationFor(db)
                 }, tx);
 
             tx.Commit();
