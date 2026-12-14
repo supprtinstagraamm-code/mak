@@ -1,0 +1,49 @@
+name: Sharing scenario test
+
+on:
+  push:
+    branches: [ ui-scenario ]
+
+permissions:
+  contents: write
+
+jobs:
+  scenario:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: qa-src
+      - uses: actions/checkout@v4
+        with:
+          ref: redesign
+          path: app
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build app (record warnings)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          dotnet build app\CertificateAutomation.sln -c Release -nologo -clp:NoSummary 2>&1 | Tee-Object -FilePath out\build.log
+          $w = (Select-String -Path out\build.log -Pattern ': warning ' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique)
+          $e = (Select-String -Path out\build.log -Pattern ': error ' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique)
+          "errors=$($e.Count)`nwarnings=$($w.Count)`n`n--- errors`n$($e -join "`n")`n`n--- warnings`n$($w -join "`n")" | Out-File out\build-summary.txt -Encoding utf8
+      - name: Run scenario
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          dotnet build qa-src\qa\ScenarioTest -c Release -nologo 2>&1 | Tee-Object -FilePath out\scenario-build.log
+          $exe = Get-ChildItem -Recurse qa-src\qa\ScenarioTest\bin\Release -Filter ScenarioTest.exe | Select-Object -First 1
+          & $exe.FullName orchestrate C:\qa-work out\scenario-report.txt *>&1 | Tee-Object -FilePath out\scenario-console.txt
+      - name: Push results
+        shell: bash
+        run: |
+          set +e
+          cd qa-src
+          git config user.email "ci-bot@local"; git config user.name "CI Bot"
+          git fetch origin ui-qa-shots && git checkout ui-qa-shots || git checkout --orphan ui-qa-shots
+          git rm -rq --cached . 2>/dev/null; find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          git checkout origin/ui-qa-shots -- . 2>/dev/null
+          rm -rf scenario; mkdir -p scenario; cp -r ../out/* scenario/
+          git add -A && git commit -qm "scenario results" && git push -q origin ui-qa-shots

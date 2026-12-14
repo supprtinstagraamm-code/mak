@@ -1,0 +1,426 @@
+using System.Diagnostics;
+using CertificateAutomation.Application.Abstractions;
+using CertificateAutomation.Application.Dtos;
+using CertificateAutomation.Infrastructure;
+using CertificateAutomation.Infrastructure.Data;
+using Dapper;
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+
+// usage: ScenarioTest orchestrate <workdir> <reportFile>
+//        ScenarioTest child <command> [args...]   (env CERTAUTO_DATA_ROOT set by orchestrator)
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+if (args.Length > 0 && args[0] == "child") return await Child.Run(args.Skip(1).ToArray());
+return Orchestrator.Run(args[1], args[2]);
+
+static class Orchestrator
+{
+    static readonly List<string> Report = new();
+    static int Fails;
+    static string Work = "";
+
+    static void Log(string s) { Console.WriteLine(s); Report.Add(s); }
+    static void Check(bool ok, string what) { if (!ok) Fails++; Log((ok ? "PASS  " : "FAIL  ") + what); }
+
+    static string RunChild(string root, params string[] a)
+    {
+        var psi = new ProcessStartInfo(Environment.ProcessPath!)
+        {
+            RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+            StandardOutputEncoding = System.Text.Encoding.UTF8
+        };
+        psi.ArgumentList.Add("child");
+        foreach (var x in a) psi.ArgumentList.Add(x);
+        psi.Environment["CERTAUTO_DATA_ROOT"] = root;
+        using var p = Process.Start(psi)!;
+        var output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+        p.WaitForExit();
+        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries)) Log("    [" + Path.GetFileName(root) + "] " + line.TrimEnd());
+        if (p.ExitCode != 0) { Fails++; Log($"FAIL  child '{string.Join(' ', a)}' exit code {p.ExitCode}"); }
+        return output;
+    }
+
+    static void Junction(string link, string target, bool create)
+    {
+        var cmd = create ? $"/c mklink /J \"{link}\" \"{target}\"" : $"/c rmdir \"{link}\"";
+        using var p = Process.Start(new ProcessStartInfo("cmd.exe", cmd) { UseShellExecute = false, RedirectStandardOutput = true })!;
+        p.WaitForExit();
+        Log($"    junction {(create ? "created" : "removed")}: {link} (exit {p.ExitCode})");
+    }
+
+    public static int Run(string work, string reportFile)
+    {
+        Work = work;
+        if (Directory.Exists(work)) Directory.Delete(work, true);
+        Directory.CreateDirectory(work);
+        var share = Path.Combine(work, "share");
+        var linkA = Path.Combine(work, "linkA");
+        var rootA = Path.Combine(work, "StationA");
+        var rootB = Path.Combine(work, "StationB");
+        Directory.CreateDirectory(share);
+        Junction(linkA, share, true);
+
+        try
+        {
+            Log("== 1) سیستم الف مستقل: داده‌های اولیه + آزمون باگ شمارهٔ پیش‌نمایش");
+            RunChild(rootA, "standalone-setup", Path.Combine(work, "templates-src"));
+
+            Log("== 2) اتصال الف (اولین سیستم، انتقال داده) و ب (پیوستن)");
+            RunChild(rootA, "connect", linkA, "سیستم الف");
+            RunChild(rootB, "init");
+            RunChild(rootB, "connect", share, "سیستم ب");
+
+            Log("== 3) صدور هم‌زمان روی دو سیستم متصل");
+            var pa = Task.Run(() => RunChild(rootA, "issue-manual", "4", "online-A"));
+            var pb = Task.Run(() => RunChild(rootB, "issue-manual", "4", "online-B"));
+            Task.WaitAll(pa, pb);
+
+            Log("== 4) الف: افزودن فایل پذیرش (متصل) و ورود دستی به حالت قطع شبکه، سپس قطع واقعی");
+            RunChild(rootA, "add-onboarding-file", Path.Combine(work, "templates-src"));
+            RunChild(rootA, "enter-offline");
+            Junction(linkA, share, false);
+
+            Log("== 5) الف در حالت قطع شبکه: صدور، پذیرش با شمارهٔ رسمی، نامهٔ قالب‌دار، تغییر ممنوع");
+            RunChild(rootA, "offline-work");
+
+            Log("== 6) ب همچنان متصل: ادامهٔ شماره‌های عادی");
+            RunChild(rootB, "issue-manual", "2", "online-B-during-outage");
+
+            Log("== 7) وصل شدن دوباره و همگام‌سازی الف");
+            Junction(linkA, share, true);
+            RunChild(rootA, "sync");
+            RunChild(rootA, "sync"); // بار دوم نباید چیزی را تکرار کند
+
+            Log("== 8) قطع خودکار (بدون ورود دستی): شمارندهٔ اضطراری باید ادامه پیدا کند");
+            Junction(linkA, share, false);
+            RunChild(rootA, "auto-offline-issue");
+            Junction(linkA, share, true);
+            RunChild(rootA, "sync");
+
+            Log("== 9) قطع وسط همگام‌سازی شبیه‌سازی: اجرای دوبارهٔ دسته‌ای که قبلاً ثبت شده");
+            Junction(linkA, share, false);
+            RunChild(rootA, "auto-offline-issue");
+            Junction(linkA, share, true);
+            RunChild(rootA, "sync-crash-after-db");   // ثبت در دیتابیس مشترک، سپس «خرابی» پیش از بستن جلسه
+            RunChild(rootA, "sync");                  // اجرای دوباره: نباید تکراری ثبت شود
+
+            Log("== 10) بررسی نهایی دیتابیس مشترک");
+            Verify(Path.Combine(share, "Data", "certdb.sqlite"), share);
+        }
+        catch (Exception ex)
+        {
+            Fails++;
+            Log("FAIL  exception: " + ex);
+        }
+
+        Log(Fails == 0 ? "RESULT: ALL PASSED" : $"RESULT: {Fails} FAILED");
+        File.WriteAllLines(reportFile, Report);
+        return Fails == 0 ? 0 : 1;
+    }
+
+    static void Verify(string db, string share)
+    {
+        using var c = new SqliteConnection($"Data Source={db};Pooling=False");
+        c.Open();
+        var rows = c.Query<(long Id, string LetterNumber, long Serial, long? OfflineStation, string SnapTemplateTitle)>(
+            "SELECT Id, LetterNumber, Serial, OfflineStation, SnapTemplateTitle FROM Letters ORDER BY Id;").ToList();
+        foreach (var r in rows) Log($"    letter #{r.Id}: {r.LetterNumber}  serial={r.Serial} offline={r.OfflineStation?.ToString() ?? "-"}  [{r.SnapTemplateTitle}]");
+
+        var numbers = rows.Select(r => r.LetterNumber).ToList();
+        Check(numbers.Distinct().Count() == numbers.Count, "هیچ شمارهٔ تکراری در دیتابیس مشترک نیست");
+
+        var normal = rows.Where(r => r.OfflineStation is null).Select(r => r.Serial).OrderBy(x => x).ToList();
+        Check(normal.SequenceEqual(Enumerable.Range(1, normal.Count).Select(x => (long)x)),
+            $"شماره‌های عادی پیوسته و بدون فاصله‌اند (۱ تا {normal.Count})");
+
+        var offline = rows.Where(r => r.OfflineStation is not null).ToList();
+        Check(offline.Count == 7, $"همهٔ نامه‌های حالت قطع شبکه منتقل شده‌اند ({offline.Count} از ۷)");
+        Check(offline.All(r => r.LetterNumber.StartsWith("001-")), "همهٔ شماره‌های حالت قطع شبکهٔ الف پیش‌شمارهٔ 001- دارند");
+        var seqs = offline.Select(r => int.Parse(r.LetterNumber.Split('/').Last())).OrderBy(x => x).ToList();
+        Check(seqs.SequenceEqual(Enumerable.Range(1, offline.Count)), "شمارندهٔ اضطراری الف بین دو قطعی ادامه پیدا کرده (۱، ۲، ۳ ...)");
+
+        var batches = c.ExecuteScalar<long>("SELECT COUNT(*) FROM SyncBatches;");
+        Check(batches == 3, $"سه دستهٔ همگام‌سازی ثبت شده (واقعی: {batches})");
+        var seq = c.ExecuteScalar<long>("SELECT LastSerial FROM OfflineSequences WHERE StationId = 1;");
+        Check(seq == offline.Count, $"شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده ({seq})");
+
+        var stations = c.Query<(long Id, string Name)>("SELECT Id, Name FROM Stations ORDER BY Id;").ToList();
+        Check(stations.Count == 2 && stations[0].Name == "سیستم الف" && stations[1].Name == "سیستم ب",
+            "دو سیستم با شمارهٔ ۱ و ۲ ثبت شده‌اند");
+
+        var onb = c.ExecuteScalar<long>("SELECT COUNT(*) FROM OnboardingRecords;");
+        Check(onb == 1, $"سابقهٔ پذیرش حالت قطع شبکه منتقل شده ({onb})");
+        var onbFolder = c.ExecuteScalar<string>("SELECT OutputFolder FROM OnboardingRecords LIMIT 1;");
+        Check(onbFolder is not null && onbFolder.Contains(@"\Output\", StringComparison.OrdinalIgnoreCase)
+              && !onbFolder.Contains("OfflineOutput", StringComparison.OrdinalIgnoreCase)
+              && Directory.Exists(onbFolder), $"پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: {onbFolder}");
+
+        var onbLetter = rows.FirstOrDefault(r => r.SnapTemplateTitle.StartsWith("پذیرش: "));
+        Check(onbLetter.LetterNumber is not null, "فایل پذیرش دارای {{شماره_نامه}} شمارهٔ رسمی گرفته و در سوابق نامه‌ها ثبت شده");
+        if (onbLetter.LetterNumber is not null && onbFolder is not null)
+        {
+            var docx = Directory.GetFiles(onbFolder, "*.docx").FirstOrDefault();
+            var text = docx is null ? "" : Child.DocText(docx);
+            Check(text.Contains(onbLetter.LetterNumber), $"شمارهٔ رسمی داخل خود فایل پذیرش نوشته شده ({onbLetter.LetterNumber})");
+        }
+
+        var tplLetter = rows.LastOrDefault(r => r.SnapTemplateTitle == "گواهی آزمایشی" && r.OfflineStation is not null);
+        var pdfPath = c.ExecuteScalar<string?>("SELECT ArchivePdfPath FROM Letters WHERE Id = @id;", new { id = tplLetter.Id });
+        Check(tplLetter.LetterNumber is not null, "نامهٔ قالب‌دار حالت قطع شبکه منتقل شده");
+        var outFiles = Directory.GetFiles(Path.Combine(share, "Output"), "*.docx", SearchOption.AllDirectories);
+        Check(outFiles.Any(f => Path.GetFileName(f).StartsWith("001-")), "فایل Word نامهٔ حالت قطع شبکه در خروجی مشترک کپی شده");
+
+        var printed = c.ExecuteScalar<long>("SELECT PrintCount FROM Letters WHERE Id = @id;", new { id = tplLetter.Id });
+        var jobs = c.ExecuteScalar<long>("SELECT COUNT(*) FROM PrintJobs WHERE LetterId = @id;", new { id = tplLetter.Id });
+        Check(printed == 1 && jobs == 1, $"سابقهٔ چاپ حالت قطع شبکه به نامهٔ درست وصل شده (چاپ={printed}، سابقه={jobs})");
+
+        var audit = c.ExecuteScalar<long>("SELECT COUNT(*) FROM AuditLog WHERE Details LIKE '%حالت قطع شبکه%';");
+        Check(audit > 0, $"گزارش فعالیت‌های حالت قطع شبکه منتقل شده ({audit})");
+
+        var integrity = c.ExecuteScalar<string>("PRAGMA integrity_check;");
+        Check(integrity == "ok", "سلامت فایل دیتابیس مشترک (integrity_check)");
+        var journal = c.ExecuteScalar<string>("PRAGMA journal_mode;");
+        Check(journal == "delete", $"حالت ژورنال دیتابیس مشترک برای شبکه مناسب است ({journal})");
+    }
+}
+
+static class Child
+{
+    static IServiceProvider Sp = null!;
+    static T Get<T>() where T : notnull => Sp.GetRequiredService<T>();
+
+    static void Ok(bool cond, string what)
+    {
+        Console.WriteLine((cond ? "PASS  " : "FAIL  ") + what);
+        if (!cond) Environment.ExitCode = 2;
+    }
+
+    static async Task Boot()
+    {
+        var services = new ServiceCollection();
+        services.AddInfrastructure();
+        Sp = services.BuildServiceProvider();
+        var prep = Get<ISharedDataService>().PrepareAtStartup();
+        if (prep.IsFailure) throw new Exception("PrepareAtStartup: " + prep.Error);
+        var init = Get<DbInitializer>().Initialize();
+        if (init.IsFailure) throw new Exception("Initialize: " + init.Error);
+        await Get<ISettingsService>().LoadAsync();
+        Console.WriteLine($"mode={DataLocation.Mode} station={DataLocation.StationId?.ToString() ?? "-"} db={DataLocation.CurrentDatabaseFile}");
+    }
+
+    public static async Task<int> Run(string[] a)
+    {
+        try
+        {
+            await Boot();
+            switch (a[0])
+            {
+                case "init": break;
+                case "standalone-setup": await StandaloneSetup(a[1]); break;
+                case "connect":
+                {
+                    var r = await Get<ISharedDataService>().ConnectAsync(a[1], a[2]);
+                    Ok(r.IsSuccess, "اتصال به پوشهٔ مشترک: " + (r.IsSuccess ? r.Value.Replace('\n', ' ') : r.Error));
+                    break;
+                }
+                case "issue-manual":
+                {
+                    var n = int.Parse(a[1]);
+                    for (var i = 0; i < n; i++)
+                    {
+                        var r = await Get<ILetterIssueService>().IssueManualNumberAsync(a[2] + "-" + i, "QA");
+                        Ok(r.IsSuccess, "ثبت شماره: " + (r.IsSuccess ? r.Value.LetterNumber : r.Error));
+                    }
+                    break;
+                }
+                case "add-onboarding-file":
+                {
+                    var path = Path.Combine(a[1], "onboarding-form.docx");
+                    MakeDocx(path, "فرم پذیرش — شماره: {{شماره_نامه}} — نام: {{نام}} {{نام_خانوادگی}} — تاریخ: {{تاریخ}}");
+                    var r = await Get<IOnboardingService>().AddFileAsync(path);
+                    Ok(r.IsSuccess && r.Value.File.IsFillable, "افزودن فایل پذیرش پرشدنی");
+                    var groups = await Get<IOnboardingRepository>().GetGroupsAsync();
+                    await Get<IOnboardingRepository>().AddFileToGroupAsync(groups[0].Id, r.Value.File.Id);
+                    break;
+                }
+                case "enter-offline":
+                {
+                    var r = await Get<ISharedDataService>().EnterOfflineManuallyAsync();
+                    Ok(r.IsSuccess && DataLocation.IsOffline, "ورود دستی به حالت قطع شبکه");
+                    break;
+                }
+                case "offline-work": await OfflineWork(); break;
+                case "auto-offline-issue":
+                {
+                    Ok(DataLocation.IsOffline, "با قطع پوشهٔ مشترک، برنامه خودکار در حالت قطع شبکه باز شد");
+                    var r = await Get<ILetterIssueService>().IssueManualNumberAsync("auto-offline", "QA");
+                    Ok(r.IsSuccess && r.Value.LetterNumber.StartsWith("001-"), "صدور در قطع خودکار: " + (r.IsSuccess ? r.Value.LetterNumber : r.Error));
+                    break;
+                }
+                case "sync":
+                {
+                    var r = await Get<ISharedDataService>().SyncNowAsync();
+                    Ok(r.IsSuccess, "همگام‌سازی: " + (r.IsSuccess
+                        ? $"{r.Value.LetterCount} نامه، {r.Value.OnboardingCount} پذیرش، {r.Value.PrintCount} چاپ، {r.Value.FileCount} فایل؛ " +
+                          string.Join("، ", r.Value.Numbers) + (r.Value.Warnings.Count > 0 ? " | هشدار: " + string.Join(" ", r.Value.Warnings) : "")
+                        : r.Error));
+                    Ok(!DataLocation.IsOffline, "پس از همگام‌سازی به حالت متصل برگشت");
+                    // شمارهٔ عادی بعد از همگام‌سازی باید دوباره بدون پیش‌شماره باشد
+                    var n = await Get<ILetterIssueService>().IssueManualNumberAsync("after-sync", "QA");
+                    Ok(n.IsSuccess && !n.Value.LetterNumber.Contains('-'), "اولین شمارهٔ پس از اتصال، شمارهٔ عادی است: " + (n.IsSuccess ? n.Value.LetterNumber : n.Error));
+                    break;
+                }
+                case "sync-crash-after-db":
+                {
+                    // شبیه‌سازی خرابی: دسته در دیتابیس مشترک ثبت شود ولی جلسه بسته نشود.
+                    var session = DataLocation.ReadSession()!;
+                    var engine = typeof(DataLocation).Assembly.GetType("CertificateAutomation.Infrastructure.Sharing.SyncEngine")!;
+                    var shared = DataLocation.SharedDatabaseFile;
+                    // اجرای کامل همگام‌سازی روی یک کپی از جلسه، سپس بازگرداندن فایل جلسه (یعنی «انگار» بستن جلسه انجام نشده)
+                    var sessionJson = File.ReadAllText(DataLocation.SessionFile);
+                    var r = await Get<ISharedDataService>().SyncNowAsync();
+                    Ok(r.IsSuccess, "همگام‌سازی پیش از خرابی");
+                    // بازگرداندن جلسه با DatabaseApplied=false تا اجرای بعدی مجبور به بررسی SyncBatches شود
+                    File.WriteAllText(DataLocation.SessionFile, sessionJson);
+                    Console.WriteLine("session restored to simulate crash before close");
+                    break;
+                }
+                default: throw new Exception("unknown command " + a[0]);
+            }
+            return Environment.ExitCode;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("FAIL  exception: " + ex);
+            return 3;
+        }
+    }
+
+    static async Task StandaloneSetup(string srcFolder)
+    {
+        Directory.CreateDirectory(srcFolder);
+        var settings = Get<ISettingsService>();
+        var tplFolder = settings.Get(SettingKeys.TemplatesFolder);
+        var tplPath = Path.Combine(tplFolder, "test-certificate.docx");
+        MakeDocx(tplPath, "گواهی — شمارهٔ نامه: {{شماره_نامه}} — {{نام}} {{نام_خانوادگی}} — تاریخ: {{تاریخ}}");
+
+        long empId, tplId;
+        using (var db = SqliteConnectionFactory.Open(DataLocation.CurrentDatabaseFile, wal: true))
+        {
+            empId = db.ExecuteScalar<long>(@"INSERT INTO Employees (FirstName, LastName, NationalId, ImportedAt, IsActive)
+VALUES ('مریم', 'اکبری', '0012345678', @now, 1); SELECT last_insert_rowid();", new { now = DateTime.UtcNow.ToString("o") });
+            tplId = db.ExecuteScalar<long>(@"INSERT INTO LetterTemplates (Title, FileName, DefaultCopies, IsActive, CreatedAt)
+VALUES ('گواهی آزمایشی', 'test-certificate.docx', 1, 1, @now); SELECT last_insert_rowid();", new { now = DateTime.UtcNow.ToString("o") });
+            foreach (var k in new[] { "شماره_نامه", "نام", "نام_خانوادگی", "تاریخ" })
+                db.Execute("INSERT INTO TemplatePlaceholders (TemplateId, PlaceholderKey, IsRequired) VALUES (@t, @k, 1);", new { t = tplId, k });
+        }
+
+        var svc = Get<ILetterIssueService>();
+        var fields = await svc.BuildFieldsAsync(empId, tplId);
+        var numField = fields.Value.First(f => f.Key == "شماره_نامه");
+        Ok(numField.Value == "1405/00001" || numField.Value!.EndsWith("/00001"), "پیش‌نمایش شمارهٔ بعدی را نشان می‌دهد: " + numField.Value);
+        Ok(numField.IsSystem, "فیلد شمارهٔ نامه سیستمی (غیرقابل ویرایش) است");
+
+        // شبیه‌سازی رفتار صفحهٔ صدور: همهٔ مقادیر پیش‌نمایش (از جمله یک شمارهٔ اشتباه) فرستاده می‌شود
+        var req = new IssueLetterRequest { EmployeeId = empId, TemplateId = tplId };
+        foreach (var f in fields.Value) req.ManualValues[f.Key] = f.Value ?? "";
+        req.ManualValues["شماره_نامه"] = "(هنگام صدور تعیین می‌شود)";
+        var issued = await svc.IssueAsync(req);
+        Ok(issued.IsSuccess, "صدور نامهٔ قالب‌دار: " + (issued.IsSuccess ? issued.Value.Letter.LetterNumber : issued.Error));
+        var text = DocText(issued.Value.GeneratedDocxPath);
+        Ok(text.Contains(issued.Value.Letter.LetterNumber) && !text.Contains("هنگام صدور"),
+            "شمارهٔ واقعی داخل خود نامه نوشته شده (نه متن پیش‌نمایش): " + text);
+
+        var manual = await svc.IssueManualNumberAsync("standalone", "QA");
+        Ok(manual.IsSuccess && manual.Value.LetterNumber.EndsWith("/00002"), "ثبت دستی شماره در حالت مستقل: " + manual.Value.LetterNumber);
+    }
+
+    static async Task OfflineWork()
+    {
+        Ok(DataLocation.IsOffline, "در حالت قطع شبکه است");
+        var svc = Get<ILetterIssueService>();
+        var peek = await Get<INumberGenerator>().PeekNextAsync();
+        Ok(peek.StartsWith("001-") && peek.EndsWith("/00001"), "پیش‌نمایش شمارهٔ حالت قطع شبکه: " + peek);
+
+        for (var i = 0; i < 3; i++)
+        {
+            var r = await svc.IssueManualNumberAsync("offline-" + i, "QA");
+            Ok(r.IsSuccess && r.Value.LetterNumber.StartsWith("001-"), "ثبت شماره در قطع شبکه: " + (r.IsSuccess ? r.Value.LetterNumber : r.Error));
+        }
+
+        // نامهٔ قالب‌دار (قالب از کپی محلی)
+        long empId, tplId;
+        using (var db = SqliteConnectionFactory.Open(DataLocation.CurrentDatabaseFile, wal: false, readOnly: true))
+        {
+            empId = db.ExecuteScalar<long>("SELECT Id FROM Employees LIMIT 1;");
+            tplId = db.ExecuteScalar<long>("SELECT Id FROM LetterTemplates LIMIT 1;");
+        }
+        var req = new IssueLetterRequest { EmployeeId = empId, TemplateId = tplId };
+        var issued = await svc.IssueAsync(req);
+        Ok(issued.IsSuccess, "صدور نامهٔ قالب‌دار در قطع شبکه: " + (issued.IsSuccess ? issued.Value.Letter.LetterNumber : issued.Error));
+        if (issued.IsSuccess)
+        {
+            var text = DocText(issued.Value.GeneratedDocxPath);
+            Ok(text.Contains(issued.Value.Letter.LetterNumber), "شمارهٔ با پیش‌شماره داخل نامه نوشته شده: " + text);
+            await Get<ILetterRepository>().RegisterPrintAsync(new CertificateAutomation.Domain.Entities.PrintJob
+            {
+                LetterId = issued.Value.Letter.Id, PrinterName = "QA", Copies = 1, PrintedAt = DateTime.UtcNow,
+                Status = CertificateAutomation.Domain.Enums.PrintStatus.Success
+            });
+            Console.WriteLine("print job recorded offline");
+        }
+
+        // پذیرش با شمارهٔ رسمی
+        var onb = Get<IOnboardingService>();
+        var repo = Get<IOnboardingRepository>();
+        var groups = await repo.GetGroupsAsync();
+        var files = await repo.GetFilesForGroupAsync(groups[0].Id);
+        var batch = await onb.GenerateAsync(new OnboardingRequest
+        {
+            GroupId = groups[0].Id, GroupName = groups[0].Name,
+            Values = new Dictionary<string, string> { ["نام"] = "سارا", ["نام_خانوادگی"] = "رضایی", ["کد_ملی"] = "0011111111" },
+            Files = files.ToList(), CreatedBy = "QA"
+        });
+        Ok(batch.IsSuccess && batch.Value.Files.Any(f => f.LetterNumber?.StartsWith("001-") == true),
+            "پذیرش در قطع شبکه، فایل دارای شماره شمارهٔ اضطراری گرفت: " +
+            (batch.IsSuccess ? string.Join(",", batch.Value.Files.Select(f => f.LetterNumber)) + " | " + string.Join(" ", batch.Value.Warnings) : batch.Error));
+
+        // تغییرات ممنوع در حالت قطع شبکه
+        try
+        {
+            await Get<ISettingsService>().SetAsync(SettingKeys.CompanyName, "تغییر ممنوع");
+            Ok(false, "تغییر تنظیمات در قطع شبکه باید رد شود");
+        }
+        catch (Exception ex)
+        {
+            Ok(ex.Message.Contains("حالت اضطراری") || ex.Message.Contains("قطع شبکه"), "تغییر تنظیمات در قطع شبکه با پیام روشن رد شد");
+        }
+
+        var printerOk = true;
+        try { await Get<ISettingsService>().SetAsync(SettingKeys.DefaultPrinter, "Local Printer"); }
+        catch { printerOk = false; }
+        Ok(printerOk && Get<ISettingsService>().Get(SettingKeys.DefaultPrinter) == "Local Printer",
+            "چاپگر (تنظیم مخصوص همین سیستم) در قطع شبکه هم قابل تغییر است");
+
+        var status = Get<ISharedDataService>().GetStatus();
+        Ok(status.PendingCount >= 5, $"تعداد موارد منتظر انتقال نمایش داده می‌شود ({status.PendingCount})");
+    }
+
+    public static void MakeDocx(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var doc = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
+        var main = doc.AddMainDocumentPart();
+        main.Document = new Document(new Body(new Paragraph(new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }))));
+        main.Document.Save();
+    }
+
+    public static string DocText(string path)
+    {
+        using var doc = WordprocessingDocument.Open(path, false);
+        return doc.MainDocumentPart!.Document.Body!.InnerText;
+    }
+}
