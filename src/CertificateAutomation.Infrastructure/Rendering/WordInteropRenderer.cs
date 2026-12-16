@@ -27,9 +27,21 @@ public class WordInteropRenderer : IDocumentRenderer
     private const int WdFormatPDF = 17;
     private const int WdDoNotSaveChanges = 0;
 
-    public Task<Result<string>> ConvertToPdfAsync(string docxPath, string pdfPath, CancellationToken ct = default)
+    public async Task<Result<string>> ConvertToPdfAsync(string docxPath, string pdfPath, CancellationToken ct = default)
     {
-        return Task.Run(() =>
+        await Gate.WaitAsync(ct);
+        try
+        {
+            return await RunSta(() => ConvertCore(docxPath, pdfPath));
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
+    private Result<string> ConvertCore(string docxPath, string pdfPath)
+    {
         {
             if (!File.Exists(docxPath))
                 return Result.Failure<string>($"فایل ورودی یافت نشد:\n{docxPath}");
@@ -72,60 +84,189 @@ public class WordInteropRenderer : IDocumentRenderer
                 // آزادسازی حتمی پروسهٔ Word تا در حافظه نماند.
                 SafeQuit(doc, word);
             }
-        }, ct);
+        }
     }
 
-    public Task<Result> PrintAsync(string documentPath, string? printerName, int copies, CancellationToken ct = default)
+    /// <summary>
+    /// فقط یک کار چاپ/تبدیل Word در هر لحظه. قبلاً هر فایل یک Word جدا باز می‌کرد و Word را بلافاصله
+    /// بعد از فرمان چاپ می‌بست؛ چون Word چاپ را در پس‌زمینه انجام می‌دهد، با چند فایل پشت‌سرهم پیام
+    /// «Word در حال چاپ است، لطفاً صبر کنید» (پنهان) ظاهر می‌شد و چاپ‌ها در صف گیر می‌کردند.
+    /// </summary>
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
+    /// <summary>حداکثر زمان انتظار برای تحویل یک سند به صف چاپ ویندوز.</summary>
+    private static readonly TimeSpan SpoolTimeout = TimeSpan.FromMinutes(2);
+
+    public async Task<Result> PrintAsync(string documentPath, string? printerName, int copies, CancellationToken ct = default)
+        => (await PrintManyAsync(new[] { new PrintItem(documentPath, copies) }, printerName, ct))[0];
+
+    /// <summary>
+    /// چاپ چند فایل با یک بار باز کردن Word:
+    /// - چاپ «غیر پس‌زمینه» (Background=false): Word تا تحویل کامل سند به صف چاپ ویندوز صبر می‌کند
+    ///   و بعد سراغ فایل بعدی می‌رود؛
+    /// - پیش از بستن Word صبر می‌کند تا هیچ چاپی در جریان نباشد؛
+    /// - چاپگر پیش‌فرض ویندوز پس از کار به حالت قبل برمی‌گردد (Word با تعیین چاپگر آن را عوض می‌کند).
+    /// </summary>
+    public async Task<IReadOnlyList<Result>> PrintManyAsync(IReadOnlyList<PrintItem> items, string? printerName, CancellationToken ct = default)
     {
-        return Task.Run(() =>
+        await Gate.WaitAsync(ct);
+        try
         {
-            if (!File.Exists(documentPath))
-                return Result.Failure($"فایل یافت نشد:\n{documentPath}");
+            return await RunSta(() => PrintManyCore(items, printerName, ct));
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
 
-            object? word = null;
-            object? doc = null;
+    private IReadOnlyList<Result> PrintManyCore(IReadOnlyList<PrintItem> items, string? printerName, CancellationToken ct)
+    {
+        var results = new Result?[items.Count];
+        object? word = null;
+        string? originalPrinter = null;
 
-            try
+        try
+        {
+            var wordType = Type.GetTypeFromProgID("Word.Application");
+            if (wordType is null)
+                return Fill(results, Result.Failure("Microsoft Word روی این سیستم یافت نشد."));
+
+            word = Activator.CreateInstance(wordType);
+            SetProperty(word!, "Visible", false);
+            SetProperty(word!, "DisplayAlerts", 0);
+
+            if (!string.IsNullOrWhiteSpace(printerName))
             {
-                var wordType = Type.GetTypeFromProgID("Word.Application");
-                if (wordType is null)
-                    return Result.Failure("Microsoft Word روی این سیستم یافت نشد.");
-
-                word = Activator.CreateInstance(wordType);
-                SetProperty(word!, "Visible", false);
-                SetProperty(word!, "DisplayAlerts", 0);
-
-                // تنظیم چاپگر فعال در صورت مشخص بودن
-                if (!string.IsNullOrWhiteSpace(printerName))
+                try
                 {
-                    try { SetProperty(word!, "ActivePrinter", printerName); }
-                    catch { _logger.Warn($"تنظیم چاپگر «{printerName}» ممکن نشد؛ چاپگر پیش‌فرض استفاده می‌شود."); }
+                    originalPrinter = GetProperty(word!, "ActivePrinter") as string;
+                    if (!string.Equals(originalPrinter, printerName, StringComparison.OrdinalIgnoreCase))
+                        SetProperty(word!, "ActivePrinter", printerName);
+                    else
+                        originalPrinter = null;
+                }
+                catch
+                {
+                    originalPrinter = null;
+                    _logger.Warn($"تنظیم چاپگر «{printerName}» ممکن نشد؛ چاپگر پیش‌فرض استفاده می‌شود.");
+                }
+            }
+
+            var documents = GetProperty(word!, "Documents")!;
+
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (ct.IsCancellationRequested)
+                {
+                    results[i] = Result.Failure("چاپ لغو شد.");
+                    continue;
                 }
 
-                var documents = GetProperty(word!, "Documents");
-                doc = Invoke(documents!, "Open", documentPath);
+                var item = items[i];
+                if (!File.Exists(item.Path))
+                {
+                    results[i] = Result.Failure($"فایل یافت نشد:\n{item.Path}");
+                    continue;
+                }
 
-                // چاپ به تعداد نسخهٔ خواسته‌شده
-                for (var i = 0; i < Math.Max(1, copies); i++)
-                    Invoke(doc!, "PrintOut");
-
-                Invoke(doc!, "Close", WdDoNotSaveChanges);
-                doc = null;
-                Invoke(word!, "Quit");
-                word = null;
-
-                return Result.Success();
+                object? doc = null;
+                try
+                {
+                    // Open(FileName, ConfirmConversions, ReadOnly, AddToRecentFiles)
+                    doc = Invoke(documents, "Open", item.Path, false, true, false);
+                    PrintOutForeground(doc!, Math.Max(1, item.Copies));
+                    WaitForSpool(word!);
+                    results[i] = Result.Success();
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error($"چاپ با Word ناموفق بود: {item.Path}", ex);
+                    results[i] = Result.Failure($"چاپ با Word ممکن نشد: {ex.Message}");
+                }
+                finally
+                {
+                    if (doc is not null)
+                    {
+                        try { Invoke(doc, "Close", WdDoNotSaveChanges); } catch { /* ignore */ }
+                        try { System.Runtime.InteropServices.Marshal.ReleaseComObject(doc); } catch { /* ignore */ }
+                    }
+                }
             }
-            catch (Exception ex)
+
+            return Fill(results, Result.Failure("چاپ انجام نشد."));
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("چاپ با Word ناموفق بود.", ex);
+            return Fill(results, Result.Failure($"چاپ با Word ممکن نشد: {ex.Message}"));
+        }
+        finally
+        {
+            if (word is not null)
             {
-                _logger.Error("چاپ با Word ناموفق بود.", ex);
-                return Result.Failure($"چاپ با Word ممکن نشد: {ex.Message}");
+                try { WaitForSpool(word); } catch { /* ignore */ }
+                if (originalPrinter is not null)
+                {
+                    try { SetProperty(word, "ActivePrinter", originalPrinter); } catch { /* ignore */ }
+                }
             }
-            finally
-            {
-                SafeQuit(doc, word);
-            }
-        }, ct);
+            SafeQuit(null, word);
+        }
+    }
+
+    /// <summary>
+    /// PrintOut با Background=false و تعداد نسخه (پارامترهای ۱ و ۸ متد PrintOut در Word).
+    /// اگر نسخهٔ Word این شکل را نپذیرفت، هر نسخه جداگانه (باز هم غیر پس‌زمینه) چاپ می‌شود.
+    /// </summary>
+    private static void PrintOutForeground(object doc, int copies)
+    {
+        var missing = System.Reflection.Missing.Value;
+        try
+        {
+            // Background, Append, Range, OutputFileName, From, To, Item, Copies
+            Invoke(doc, "PrintOut", false, missing, missing, missing, missing, missing, missing, copies);
+        }
+        catch (System.Reflection.TargetInvocationException)
+        {
+            for (var i = 0; i < copies; i++)
+                Invoke(doc, "PrintOut", false);
+        }
+    }
+
+    /// <summary>صبر تا Word هیچ چاپ پس‌زمینه‌ای در جریان نداشته باشد (حداکثر دو دقیقه).</summary>
+    private static void WaitForSpool(object word)
+    {
+        var until = DateTime.UtcNow + SpoolTimeout;
+        while (DateTime.UtcNow < until)
+        {
+            int pending;
+            try { pending = Convert.ToInt32(GetProperty(word, "BackgroundPrintingStatus")); }
+            catch { return; }
+            if (pending <= 0) return;
+            Thread.Sleep(300);
+        }
+    }
+
+    private static IReadOnlyList<Result> Fill(Result?[] results, Result fallback)
+        => results.Select(r => r ?? fallback).ToList();
+
+    /// <summary>کار COM روی یک رشتهٔ STA اختصاصی (مدل رشته‌ای که Word انتظار دارد).</summary>
+    private static Task<T> RunSta<T>(Func<T> work)
+    {
+        var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try { tcs.SetResult(work()); }
+            catch (Exception ex) { tcs.SetException(ex); }
+        })
+        {
+            IsBackground = true,
+            Name = "WordPrint"
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return tcs.Task;
     }
 
     // ---- کمک‌کننده‌های Reflection برای فراخوانی COM ----

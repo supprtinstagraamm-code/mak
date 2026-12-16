@@ -95,7 +95,25 @@ public interface IDocumentRenderer
 
     Task<Result<string>> ConvertToPdfAsync(string docxPath, string pdfPath, CancellationToken ct = default);
     Task<Result> PrintAsync(string documentPath, string? printerName, int copies, CancellationToken ct = default);
+
+    /// <summary>
+    /// چاپ چند فایل پشت‌سرهم در یک نوبت (مثلاً پروندهٔ پذیرش). نتیجه به ترتیب فایل‌ها برمی‌گردد.
+    /// پیش‌فرض: یکی‌یکی با PrintAsync؛ موتور Word همه را با یک بار باز کردن Word چاپ می‌کند.
+    /// </summary>
+    async Task<IReadOnlyList<Result>> PrintManyAsync(IReadOnlyList<PrintItem> items, string? printerName, CancellationToken ct = default)
+    {
+        var results = new List<Result>();
+        foreach (var item in items)
+        {
+            ct.ThrowIfCancellationRequested();
+            results.Add(await PrintAsync(item.Path, printerName, item.Copies, ct));
+        }
+        return results;
+    }
 }
+
+/// <summary>یک فایل برای چاپ دسته‌ای.</summary>
+public sealed record PrintItem(string Path, int Copies);
 
 /// <summary>دسترسی به چاپگرهای ویندوز.</summary>
 public interface IPrintService
@@ -103,6 +121,9 @@ public interface IPrintService
     IReadOnlyList<string> GetPrinters();
     string? GetSystemDefaultPrinter();
     Task<Result> PrintAsync(string documentPath, string? printerName, int copies, CancellationToken ct = default);
+
+    /// <summary>چاپ چند فایل Word پشت‌سرهم در یک نوبت؛ نتیجه به ترتیب فایل‌ها.</summary>
+    Task<IReadOnlyList<Result>> PrintManyAsync(IReadOnlyList<PrintItem> items, string? printerName, CancellationToken ct = default);
 }
 
 /// <summary>تهیه و بازیابی نسخه پشتیبان.</summary>

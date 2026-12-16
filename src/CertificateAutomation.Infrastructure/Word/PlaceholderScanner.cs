@@ -35,8 +35,7 @@ public static class PlaceholderScanner
     }
 
     /// <summary>نرمال‌سازی کلید: «ي/ك» عربی → فارسی، فاصله → زیرخط، حذف فاصله‌های اضافی.</summary>
-    public static string NormalizeKey(string key)
-        => key.Trim().Replace('ي', 'ی').Replace('ك', 'ک').Replace("  ", " ").Replace(' ', '_');
+    public static string NormalizeKey(string key) => CertificateAutomation.Domain.Common.PlaceholderKey.Normalize(key);
 
     /// <summary>
     /// جایگزینی همه Placeholderها در یک متن با مقادیر داده‌شده.
@@ -58,18 +57,34 @@ public static class PlaceholderScanner
             normalized[nk] = kv.Value;
         }
 
-        return Pattern.Replace(text, match =>
-        {
-            var key = match.Groups[1].Value.Trim();
+        return Pattern.Replace(text, match => Resolve(match, values, normalized, onMissing));
+    }
 
-            if (values.TryGetValue(key, out var value))
-                return value ?? string.Empty;
+    /// <summary>مقدار جایگزین یک Placeholder پیدا‌شده.</summary>
+    public static string Resolve(
+        Match match,
+        IReadOnlyDictionary<string, string> values,
+        IReadOnlyDictionary<string, string> normalized,
+        Func<string, string>? onMissing = null)
+    {
+        var key = match.Groups[1].Value.Trim();
 
-            if (normalized.TryGetValue(NormalizeKey(key), out var value2))
-                return value2 ?? string.Empty;
+        if (values.TryGetValue(key, out var value))
+            return value ?? string.Empty;
 
-            // کلید بدون مقدار: یا رشته خالی، یا رفتار سفارشی
-            return onMissing?.Invoke(key) ?? string.Empty;
-        });
+        if (normalized.TryGetValue(NormalizeKey(key), out var value2))
+            return value2 ?? string.Empty;
+
+        // کلید بدون مقدار: یا رشته خالی، یا رفتار سفارشی
+        return onMissing?.Invoke(key) ?? string.Empty;
+    }
+
+    /// <summary>نگاشت کلیدهای نرمال‌شده برای تطبیق مقاوم.</summary>
+    public static Dictionary<string, string> BuildNormalized(IReadOnlyDictionary<string, string> values)
+    {
+        var normalized = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var kv in values)
+            normalized[NormalizeKey(kv.Key)] = kv.Value;
+        return normalized;
     }
 }

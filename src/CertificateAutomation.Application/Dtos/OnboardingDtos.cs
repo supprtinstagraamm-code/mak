@@ -49,16 +49,29 @@ public static class OnboardingFieldCatalog
         new OnboardingFieldDef(StartDate, "تاریخ شروع به کار", false, "اطلاعات شغلی"),
     };
 
-    /// <summary>کلیدهایی که برنامه خودش می‌سازد و در فرم نمایش داده نمی‌شوند.</summary>
-    public static readonly IReadOnlyList<string> AutoKeys = new List<string>
-    {
-        "نام_کامل", "تاریخ_امروز", "ساعت", "نوع_نیرو", "گروه", "تاریخ_استخدام",
-        // شمارهٔ رسمی و تاریخ صدور: برای هر فایلی که {{شماره_نامه}} دارد، خود برنامه شمارهٔ رسمی می‌گیرد.
-        NumberKey, "تاریخ"
-    };
-
     /// <summary>کلید شمارهٔ رسمی نامه در فایل‌های Word.</summary>
     public const string NumberKey = "شماره_نامه";
+
+    /// <summary>
+    /// نام‌های دیگری که برای شمارهٔ نامه پذیرفته می‌شوند (همه شمارهٔ رسمی می‌گیرند).
+    /// </summary>
+    public static readonly IReadOnlyList<string> NumberAliases = new List<string>
+    {
+        NumberKey, "شماره", "شماره_رسمی", "شماره_صدور", "شماره_گواهی", "شماره_مدرک", "ش_نامه"
+    };
+
+    /// <summary>نام‌هایی که برای تاریخ صدور (امروز) پذیرفته می‌شوند.</summary>
+    public static readonly IReadOnlyList<string> DateAliases = new List<string>
+    {
+        "تاریخ", "تاریخ_امروز", "تاریخ_نامه", "تاریخ_صدور", "تاریخ_گواهی", "تاریخ_روز"
+    };
+
+    /// <summary>کلیدهایی که برنامه خودش می‌سازد و در فرم نمایش داده نمی‌شوند.</summary>
+    public static readonly IReadOnlyList<string> AutoKeys =
+        new[] { "نام_کامل", "ساعت", "نوع_نیرو", "گروه", "تاریخ_استخدام" }
+            .Concat(NumberAliases).Concat(DateAliases).ToList();
+
+    public static bool IsNumberKey(string key) => NumberAliases.Any(a => Normalize(a) == Normalize(key));
 
     /// <summary>آیا این کلید جزو فیلدهای ثابت یا خودکار است (پس فیلد اختصاصی فایل نیست).</summary>
     public static bool IsKnownKey(string key)
@@ -67,8 +80,7 @@ public static class OnboardingFieldCatalog
         return Fixed.Any(f => Normalize(f.Key) == k) || AutoKeys.Any(a => Normalize(a) == k);
     }
 
-    public static string Normalize(string key)
-        => (key ?? string.Empty).Trim().Replace('ي', 'ی').Replace('ك', 'ک').Replace(' ', '_');
+    public static string Normalize(string key) => CertificateAutomation.Domain.Common.PlaceholderKey.Normalize(key);
 }
 
 /// <summary>یک فایل ساخته‌شدهٔ آمادهٔ چاپ.</summary>

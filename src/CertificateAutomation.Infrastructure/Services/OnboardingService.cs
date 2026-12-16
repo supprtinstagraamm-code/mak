@@ -227,7 +227,12 @@ public class OnboardingService : IOnboardingService
 
                 string? letterNumber = null;
 
-                if (file.IsFillable && NeedsOfficialNumber(file))
+                // فیلدها هنگام ساخت دوباره از خود فایل خوانده می‌شوند (نه فقط فهرستی که هنگام افزودن
+                // ذخیره شده)، تا هر فایل Word که {{...}} دارد حتماً پر شود.
+                var keys = ReadKeys(file, src, ext);
+                var hasFields = keys.Count > 0;
+
+                if (hasFields && keys.Any(OnboardingFieldCatalog.IsNumberKey))
                 {
                     // این فایل {{شماره_نامه}} دارد: شمارهٔ رسمی از همان شمارندهٔ مشترک نامه‌ها گرفته و
                     // در سوابق نامه‌ها ثبت می‌شود؛ رزرو شماره و ساخت فایل در یک تراکنش‌اند
@@ -240,7 +245,7 @@ public class OnboardingService : IOnboardingService
                     }
                     letterNumber = numbered.Value;
                 }
-                else if (file.IsFillable)
+                else if (hasFields)
                 {
                     var fill = _engine.Fill(src, dest, values);
                     if (fill.IsFailure)
@@ -260,7 +265,7 @@ public class OnboardingService : IOnboardingService
                     Title = file.Title,
                     Path = dest,
                     Paper = file.Paper,
-                    IsFillable = file.IsFillable,
+                    IsFillable = file.IsFillable || hasFields,
                     Copies = Math.Max(1, file.Copies),
                     LetterNumber = letterNumber
                 });
@@ -312,10 +317,18 @@ public class OnboardingService : IOnboardingService
         }
     }
 
-    private static bool NeedsOfficialNumber(OnboardingFile file)
-        => !string.IsNullOrWhiteSpace(file.PlaceholdersText) &&
-           file.PlaceholdersText!.Split('|', StringSplitOptions.RemoveEmptyEntries)
-               .Any(k => OnboardingFieldCatalog.Normalize(k) == OnboardingFieldCatalog.NumberKey);
+    /// <summary>فیلدهای {{...}} یک فایل Word؛ برای فایل‌های غیر Word فهرست خالی.</summary>
+    private List<string> ReadKeys(OnboardingFile file, string src, string ext)
+    {
+        if (!string.Equals(ext, ".docx", StringComparison.OrdinalIgnoreCase)) return new List<string>();
+
+        var scan = _scanner.ScanPlaceholders(src);
+        if (scan.IsSuccess) return scan.Value.ToList();
+
+        _logger.Warn($"خواندن فیلدهای «{file.Title}» ممکن نشد؛ فهرست ذخیره‌شده استفاده می‌شود: {scan.Error}");
+        return (file.PlaceholdersText ?? string.Empty)
+            .Split('|', StringSplitOptions.RemoveEmptyEntries).ToList();
+    }
 
     /// <summary>
     /// رزرو شمارهٔ رسمی + ثبت در سوابق نامه‌ها + ساخت فایل، همه در یک تراکنش.
@@ -332,10 +345,9 @@ public class OnboardingService : IOnboardingService
             var year = PersianDate.CurrentYear;
             var (allocYear, serial, number) = _allocator.AllocateSerialInTransaction(db, tx, year);
 
-            var values = new Dictionary<string, string>(baseValues, StringComparer.Ordinal)
-            {
-                [OnboardingFieldCatalog.NumberKey] = number
-            };
+            var values = new Dictionary<string, string>(baseValues, StringComparer.Ordinal);
+            foreach (var alias in OnboardingFieldCatalog.NumberAliases)
+                values[alias] = number;
 
             values.TryGetValue(OnboardingFieldCatalog.FirstName, out var first);
             values.TryGetValue(OnboardingFieldCatalog.LastName, out var last);
@@ -393,14 +405,21 @@ VALUES
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var kv in request.Values)
+        {
+            // کلیدهای خودکار (شماره، تاریخ، ...) را همیشه خود برنامه پر می‌کند.
+            if (OnboardingFieldCatalog.AutoKeys.Any(k => OnboardingFieldCatalog.Normalize(k) == OnboardingFieldCatalog.Normalize(kv.Key)))
+                continue;
             values[kv.Key] = (kv.Value ?? string.Empty).Trim();
+        }
 
         values.TryGetValue(OnboardingFieldCatalog.FirstName, out var first);
         values.TryGetValue(OnboardingFieldCatalog.LastName, out var last);
 
         values["نام_کامل"] = $"{first} {last}".Trim();
-        values["تاریخ_امروز"] = PersianDate.Today();
-        values["تاریخ"] = PersianDate.Today();
+        // تاریخ صدور با همهٔ نام‌های رایج ({{تاریخ}}، {{تاریخ_امروز}}، {{تاریخ نامه}}، ...)
+        var today = PersianDate.Today();
+        foreach (var alias in OnboardingFieldCatalog.DateAliases)
+            values[alias] = today;
         values["ساعت"] = PersianDate.CurrentTime();
         values["نوع_نیرو"] = request.GroupName;
         values["گروه"] = request.GroupName;
@@ -419,6 +438,21 @@ VALUES
     {
         var failures = new List<string>();
 
+        // فایل‌های Word پشت‌سرهم در یک نوبت چاپ می‌شوند (یک بار باز شدن Word و انتظار برای تحویل
+        // هر سند به صف چاپ)، تا چاپ‌ها در صف گیر نکنند. ترتیب فایل‌ها حفظ می‌شود.
+        var wordBatch = new List<OnboardingOutputFile>();
+
+        async Task FlushWordAsync()
+        {
+            if (wordBatch.Count == 0) return;
+            var items = wordBatch.Select(w => new PrintItem(w.Path, Math.Max(1, w.Copies))).ToList();
+            var results = await _printService.PrintManyAsync(items, printerName, ct);
+            for (var i = 0; i < wordBatch.Count; i++)
+                if (results[i].IsFailure)
+                    failures.Add($"«{wordBatch[i].Title}»: {results[i].Error}");
+            wordBatch.Clear();
+        }
+
         foreach (var f in files)
         {
             ct.ThrowIfCancellationRequested();
@@ -429,21 +463,20 @@ VALUES
                 continue;
             }
 
-            Result result;
             var ext = Path.GetExtension(f.Path).ToLowerInvariant();
-
             if (ext == ".docx" || ext == ".doc")
             {
-                result = await _printService.PrintAsync(f.Path, printerName, Math.Max(1, f.Copies), ct);
-            }
-            else
-            {
-                result = await PrintViaShellAsync(f.Path, printerName, Math.Max(1, f.Copies), ct);
+                wordBatch.Add(f);
+                continue;
             }
 
+            await FlushWordAsync();
+            var result = await PrintViaShellAsync(f.Path, printerName, Math.Max(1, f.Copies), ct);
             if (result.IsFailure)
                 failures.Add($"«{f.Title}»: {result.Error}");
         }
+
+        await FlushWordAsync();
 
         return failures.Count == 0
             ? Result.Success()
@@ -495,8 +528,8 @@ VALUES
                     });
                 }
 
-                // به برنامهٔ نمایشگر PDF فرصت می‌دهیم کار را تحویل چاپگر دهد.
-                await Task.Delay(1500, ct);
+                // به برنامهٔ نمایشگر PDF فرصت می‌دهیم کار را تحویل چاپگر دهد، تا فایل‌ها روی هم نیفتند.
+                await Task.Delay(4000, ct);
             }
 
             return Result.Success();

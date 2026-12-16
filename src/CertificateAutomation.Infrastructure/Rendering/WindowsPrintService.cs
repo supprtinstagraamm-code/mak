@@ -52,4 +52,7 @@ public class WindowsPrintService : IPrintService
 
     public Task<Result> PrintAsync(string documentPath, string? printerName, int copies, CancellationToken ct = default)
         => _renderer.PrintAsync(documentPath, printerName, copies, ct);
+
+    public Task<IReadOnlyList<Result>> PrintManyAsync(IReadOnlyList<PrintItem> items, string? printerName, CancellationToken ct = default)
+        => _renderer.PrintManyAsync(items, printerName, ct);
 }

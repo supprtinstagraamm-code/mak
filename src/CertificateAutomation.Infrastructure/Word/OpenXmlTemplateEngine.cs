@@ -73,57 +73,77 @@ public class OpenXmlTemplateEngine : ITemplateEngine
     /// <summary>اعمال جایگزینی روی تمام پاراگراف‌های زیرمجموعه یک عنصر (بدنه، سربرگ یا پاصفحه).</summary>
     private static void ReplaceInElement(OpenXmlElement root, IReadOnlyDictionary<string, string> values)
     {
-        foreach (var paragraph in root.Descendants<Paragraph>())
-            ReplaceInParagraph(paragraph, values);
+        var normalized = PlaceholderScanner.BuildNormalized(values);
+        foreach (var paragraph in root.Descendants<Paragraph>().ToList())
+            ReplaceInParagraph(paragraph, values, normalized);
     }
 
     /// <summary>
-    /// هستهٔ الگوریتم ادغام Run. فقط روی Runهای مستقیم پاراگراف کار می‌کند (نه Runهای تودرتو
-    /// در پاراگراف‌های داخلی) تا ساختار جدول‌ها و کادرها حفظ شود؛ آن پاراگراف‌ها خودشان جداگانه
-    /// در حلقهٔ Descendants پردازش می‌شوند.
+    /// جایگزینی در یک پاراگراف، در سطح تک‌تک قطعه‌های متن (w:t).
+    ///
+    /// همهٔ متن‌های این پاراگراف دیده می‌شوند، حتی اگر داخل پیوند (Hyperlink)، کنترل محتوا
+    /// (Content Control)، تغییرات ردیابی‌شده (Track Changes) یا SmartTag باشند؛ قبلاً فقط Runهای مستقیم
+    /// دیده می‌شد و فیلدی مثل {{شماره_نامه}} داخل این‌ها پر نمی‌شد.
+    ///
+    /// فقط همان تکه‌هایی که یک {{فیلد}} رویشان افتاده تغییر می‌کنند؛ بقیهٔ متن پاراگراف و قالب‌بندی
+    /// هر بخش (فونت، پررنگ، رنگ) دست نمی‌خورد. مقدار در اولین تکهٔ فیلد نوشته می‌شود و قالب آن را می‌گیرد.
+    /// متن کادرهای متنی داخل این پاراگراف جزو پاراگراف‌های خودشان‌اند و جداگانه پردازش می‌شوند.
     /// </summary>
-    private static void ReplaceInParagraph(Paragraph paragraph, IReadOnlyDictionary<string, string> values)
+    private static void ReplaceInParagraph(
+        Paragraph paragraph,
+        IReadOnlyDictionary<string, string> values,
+        IReadOnlyDictionary<string, string> normalized)
     {
-        // فقط Runهایی که دقیقاً فرزند همین پاراگراف‌اند و یک عنصر Text دارند.
-        var runs = paragraph.Elements<Run>()
-            .Where(r => r.Elements<Text>().Any())
+        var nodes = paragraph.Descendants<Text>()
+            .Where(t => ReferenceEquals(t.Ancestors<Paragraph>().FirstOrDefault(), paragraph))
             .ToList();
+        if (nodes.Count == 0) return;
 
-        if (runs.Count == 0) return;
-
-        // متن کامل پاراگراف از کنار هم گذاشتن متن Runها
-        var fullText = string.Concat(runs.Select(GetRunText));
-
-        // اگر هیچ Placeholderی نیست، دست نمی‌زنیم (کارایی + حفظ کامل قالب‌بندی)
+        var texts = nodes.Select(n => n.Text ?? string.Empty).ToArray();
+        var fullText = string.Concat(texts);
         if (!fullText.Contains("{{")) return;
 
-        var replaced = PlaceholderScanner.Replace(fullText, values);
-        if (replaced == fullText) return;
+        var matches = PlaceholderScanner.Pattern.Matches(fullText).Cast<System.Text.RegularExpressions.Match>().ToList();
+        if (matches.Count == 0) return;
 
-        // نتیجه را کامل در اولین Run می‌نویسیم و بقیه را خالی می‌کنیم.
-        SetRunText(runs[0], replaced);
-        for (var i = 1; i < runs.Count; i++)
-            SetRunText(runs[i], string.Empty);
-    }
+        // محل شروع هر تکه در متن کامل (بر اساس متن اولیه)
+        var starts = new int[texts.Length];
+        for (int i = 0, pos = 0; i < texts.Length; i++)
+        {
+            starts[i] = pos;
+            pos += texts[i].Length;
+        }
 
-    /// <summary>متن یک Run از کنار هم گذاشتن همه عناصر Text آن.</summary>
-    private static string GetRunText(Run run)
-        => string.Concat(run.Elements<Text>().Select(t => t.Text));
+        // از آخر به اول، تا جایگزینی یک فیلد محل فیلدهای قبلی را جابه‌جا نکند.
+        for (var m = matches.Count - 1; m >= 0; m--)
+        {
+            var match = matches[m];
+            var replacement = PlaceholderScanner.Resolve(match, values, normalized);
+            int s = match.Index, e = match.Index + match.Length;
+            var first = true;
 
-    /// <summary>
-    /// نوشتن متن در یک Run: اولین Text را نگه می‌دارد، بقیه Textها را حذف می‌کند و
-    /// فضای سفید ابتدا/انتها را با xml:space="preserve" حفظ می‌کند تا فاصله‌ها از بین نروند.
-    /// </summary>
-    private static void SetRunText(Run run, string text)
-    {
-        var texts = run.Elements<Text>().ToList();
+            for (var i = 0; i < texts.Length; i++)
+            {
+                var nodeStart = starts[i];
+                var nodeEnd = nodeStart + texts[i].Length;
+                if (nodeEnd <= s || nodeStart >= e) continue;
 
-        // Textهای اضافی را حذف کن تا فقط یکی بماند.
-        for (var i = 1; i < texts.Count; i++)
-            texts[i].Remove();
+                var localStart = Math.Max(s, nodeStart) - nodeStart;
+                var localEnd = Math.Min(e, nodeEnd) - nodeStart;
+                var current = texts[i];
+                texts[i] = current.Substring(0, localStart) + (first ? replacement : string.Empty) + current.Substring(localEnd);
+                first = false;
+            }
 
-        var target = texts[0];
-        target.Text = text;
-        target.Space = SpaceProcessingModeValues.Preserve;
+            // طول تکه‌ها عوض شده؛ محل‌ها برای فیلدهای قبلی (که همه قبل از این فیلدند) همچنان درست است،
+            // چون فقط بخش‌های بعد از شروع این فیلد تغییر کرده‌اند.
+        }
+
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            if (nodes[i].Text == texts[i]) continue;
+            nodes[i].Text = texts[i];
+            nodes[i].Space = SpaceProcessingModeValues.Preserve;
+        }
     }
 }

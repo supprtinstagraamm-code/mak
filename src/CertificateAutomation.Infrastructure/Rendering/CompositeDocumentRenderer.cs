@@ -81,4 +81,31 @@ public class CompositeDocumentRenderer : IDocumentRenderer
 
         return Result.Failure(lastError ?? "هیچ موتوری برای چاپ در دسترس نیست.");
     }
+
+    /// <summary>
+    /// چاپ دسته‌ای با بهترین موتور (Word همه را با یک بار باز شدن چاپ می‌کند)؛
+    /// فایل‌هایی که ناموفق بودند با موتورهای بعدی یکی‌یکی امتحان می‌شوند.
+    /// </summary>
+    public async Task<IReadOnlyList<Result>> PrintManyAsync(IReadOnlyList<PrintItem> items, string? printerName, CancellationToken ct = default)
+    {
+        var available = _all.Where(r => r.IsAvailable).ToList();
+        if (available.Count == 0)
+            return items.Select(_ => Result.Failure("هیچ موتوری برای چاپ در دسترس نیست.")).ToList();
+
+        var results = (await available[0].PrintManyAsync(items, printerName, ct)).ToArray();
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (results[i].IsSuccess) continue;
+            foreach (var next in available.Skip(1))
+            {
+                ct.ThrowIfCancellationRequested();
+                _logger.Warn($"چاپ «{Path.GetFileName(items[i].Path)}» با {available[0].Kind} ناموفق بود؛ {next.Kind} امتحان می‌شود.");
+                var r = await next.PrintAsync(items[i].Path, printerName, items[i].Copies, ct);
+                if (r.IsSuccess) { results[i] = r; break; }
+            }
+        }
+
+        return results;
+    }
 }
