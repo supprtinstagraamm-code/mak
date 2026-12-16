@@ -7,7 +7,7 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Company>شرکت شما</Company>
     <Product>سامانه اتوماسیون صدور گواهی</Product>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <NeutralLanguage>fa-IR</NeutralLanguage>
   </PropertyGroup>
 </Project>

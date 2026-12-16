@@ -78,7 +78,7 @@ public class ZipBackupManager : IBackupService
                 // ۵) مانیفست: نسخهٔ برنامه، نسخهٔ اسکیما، زمان تهیه
                 var manifest = new
                 {
-                    AppVersion = "1.2.0",
+                    AppVersion = "1.2.1",
                     SchemaVersion = DbInitializer.CurrentSchemaVersion,
                     CreatedAt = DateTime.UtcNow.ToString("o"),
                     CreatedAtJalali = $"{PersianDate.Today()} {PersianDate.CurrentTime()}"
