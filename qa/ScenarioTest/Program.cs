@@ -70,6 +70,7 @@ static class Orchestrator
             RunChild(rootC, "init");
             DowngradeToV4(Path.Combine(rootC, "Data", "certdb.sqlite"));
             RunChild(rootC, "issue-manual", "1", "after-upgrade");
+            RunChild(rootC, "onboarding-tricky", Path.Combine(work, "tricky-src"));
             using (var c = new SqliteConnection($"Data Source={Path.Combine(rootC, "Data", "certdb.sqlite")};Pooling=False"))
             {
                 c.Open();
@@ -276,6 +277,11 @@ static class Child
                         var r = await Get<ILetterIssueService>().IssueManualNumberAsync(a[2] + "-" + i, "QA");
                         Ok(r.IsSuccess, "ثبت شماره: " + (r.IsSuccess ? r.Value.LetterNumber : r.Error));
                     }
+                    break;
+                }
+                case "onboarding-tricky":
+                {
+                    await OnboardingTricky(a[1]);
                     break;
                 }
                 case "add-onboarding-file":
@@ -489,6 +495,85 @@ VALUES ('گواهی آزمایشی', 'test-certificate.docx', 1, 1, @now); SELEC
 
         var status = Get<ISharedDataService>().GetStatus();
         Ok(status.PendingCount >= 5, $"تعداد موارد منتظر انتقال نمایش داده می‌شود ({status.PendingCount})");
+    }
+
+    /// <summary>
+    /// فایل Word «سخت»: فیلدها بین چند Run تقسیم شده‌اند، داخل پیوند، کنترل محتوا و تغییرات ردیابی‌شده‌اند،
+    /// با نیم‌فاصله/فاصله/نویسهٔ نامرئی نوشته شده‌اند، و یکی در سربرگ است.
+    /// </summary>
+    static async Task OnboardingTricky(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var tricky = Path.Combine(dir, "tricky.docx");
+        using (var doc = WordprocessingDocument.Create(tricky, WordprocessingDocumentType.Document))
+        {
+            var main = doc.AddMainDocumentPart();
+            Run R(string t, bool bold = false)
+            {
+                var r = new Run(new Text(t) { Space = SpaceProcessingModeValues.Preserve });
+                if (bold) r.PrependChild(new RunProperties(new Bold()));
+                return r;
+            }
+            var body = new Body(
+                new Paragraph(R("شماره: ", bold: true), R("{{شم"), R("اره_نا"), R("مه}}"), R(" پایان")),
+                new Paragraph(R("تاریخ: "), new Hyperlink(R("{{تاریخ}}")) { Anchor = "x" }),
+                new Paragraph(R("نام: "), new SdtRun(new SdtProperties(), new SdtContentRun(R("{{نام}}")))),
+                new Paragraph(R("فامیل: "), new InsertedRun(R("{{نام_خانوادگی}}")) { Author = "qa", Id = "1" }),
+                new Paragraph(R("ش۲: {{شماره\u200Cنامه}} ت۲: {{تاریخ نامه}} ت۳: {{\u200Fتاریخ_صدور}} ت۴: {{ تاریخ_امروز }}")));
+            main.Document = new Document(body);
+            var hp = main.AddNewPart<HeaderPart>();
+            hp.Header = new Header(new Paragraph(R("سربرگ {{تاریخ}}")));
+            var rid = main.GetIdOfPart(hp);
+            body.Append(new SectionProperties(new HeaderReference { Type = HeaderFooterValues.Default, Id = rid }));
+            main.Document.Save();
+        }
+
+        // فایل دوم: «بدون پر کردن» علامت خورده اما {{تاریخ}} دارد → باید باز هم پر شود.
+        var staticDoc = Path.Combine(dir, "static-with-date.docx");
+        MakeDocx(staticDoc, "فرم دستی — تاریخ: {{تاریخ}}");
+
+        var onb = Get<IOnboardingService>();
+        var repo = Get<IOnboardingRepository>();
+        var groupId = await repo.AddGroupAsync("گروه آزمون");
+        var f1 = await onb.AddFileAsync(tricky);
+        var f2 = await onb.AddFileAsync(staticDoc);
+        Ok(f1.IsSuccess && f2.IsSuccess, "افزودن فایل‌های آزمون");
+        f2.Value.File.Kind = CertificateAutomation.Domain.Entities.OnboardingFile.KindStatic;
+        await repo.UpdateFileAsync(f2.Value.File);
+        await repo.AddFileToGroupAsync(groupId, f1.Value.File.Id);
+        await repo.AddFileToGroupAsync(groupId, f2.Value.File.Id);
+
+        var files = await repo.GetFilesForGroupAsync(groupId);
+        var batch = await onb.GenerateAsync(new OnboardingRequest
+        {
+            GroupId = groupId, GroupName = "گروه آزمون",
+            Values = new Dictionary<string, string> { ["نام"] = "مریم", ["نام_خانوادگی"] = "احمدی", ["تاریخ"] = "" },
+            Files = files.ToList(), CreatedBy = "QA"
+        });
+        Ok(batch.IsSuccess, "ساخت پذیرش آزمون: " + (batch.IsSuccess ? string.Join(" ", batch.Value.Warnings) : batch.Error));
+
+        var today = CertificateAutomation.Domain.Common.PersianDate.Today();
+        var out1 = batch.Value.Files.First(f => f.SourceFileId == f1.Value.File.Id);
+        var out2 = batch.Value.Files.First(f => f.SourceFileId == f2.Value.File.Id);
+        var number = out1.LetterNumber ?? "";
+        string body1, header1, boldText;
+        using (var d = WordprocessingDocument.Open(out1.Path, false))
+        {
+            body1 = d.MainDocumentPart!.Document.Body!.InnerText;
+            header1 = d.MainDocumentPart.HeaderParts.First().Header.InnerText;
+            boldText = d.MainDocumentPart.Document.Body.Descendants<Run>().First(r => r.RunProperties?.Bold != null).InnerText;
+        }
+        Console.WriteLine("tricky body: " + body1);
+        Console.WriteLine("tricky header: " + header1);
+        Ok(number.Length > 0 && body1.Contains("شماره: " + number + " پایان"), $"شمارهٔ نامه در فیلد چند تکه‌ای نوشته شد ({number})");
+        Ok(body1.Contains("تاریخ: " + today), "تاریخ داخل پیوند (Hyperlink) پر شد");
+        Ok(body1.Contains("نام: مریم"), "فیلد داخل کنترل محتوا (Content Control) پر شد");
+        Ok(body1.Contains("فامیل: احمدی"), "فیلد داخل تغییرات ردیابی‌شده پر شد");
+        Ok(body1.Contains($"ش۲: {number} ت۲: {today} ت۳: {today} ت۴: {today}"), "نام‌های دیگر شماره و تاریخ (نیم‌فاصله، فاصله، نویسهٔ نامرئی) پر شدند");
+        Ok(header1.Contains("سربرگ " + today), "تاریخ در سربرگ پر شد");
+        Ok(!body1.Contains("{{") && !header1.Contains("{{"), "هیچ {{...}} پرنشده‌ای نماند");
+        Ok(boldText == "شماره: ", "قالب‌بندی متن کنار فیلد (پررنگ) دست نخورد");
+        Ok(DocText(out2.Path).Contains("تاریخ: " + today) && out2.LetterNumber is null, "فایل «بدون پر کردن» که {{تاریخ}} دارد هم پر شد (بی‌شماره)");
     }
 
     public static void MakeDocx(string path, string text)
