@@ -4,13 +4,27 @@
     downgraded to v4: version=4
     [StationC] mode=Standalone station=- db=C:\qa-work\StationC\Data\certdb.sqlite
     [StationC] PASS  ثبت شماره: 1405/00001
+    [StationC] mode=Standalone station=- db=C:\qa-work\StationC\Data\certdb.sqlite
+    [StationC] PASS  افزودن فایل‌های آزمون
+    [StationC] PASS  ساخت پذیرش آزمون:
+    [StationC] tricky body: شماره: 1405/00002 پایانتاریخ: 1405/09/25نام: مریمفامیل: احمدیش۲: 1405/00002 ت۲: 1405/09/25 ت۳: 1405/09/25 ت۴: 1405/09/25
+    [StationC] tricky header: سربرگ 1405/09/25
+    [StationC] PASS  شمارهٔ نامه در فیلد چند تکه‌ای نوشته شد (1405/00002)
+    [StationC] PASS  تاریخ داخل پیوند (Hyperlink) پر شد
+    [StationC] PASS  فیلد داخل کنترل محتوا (Content Control) پر شد
+    [StationC] PASS  فیلد داخل تغییرات ردیابی‌شده پر شد
+    [StationC] PASS  نام‌های دیگر شماره و تاریخ (نیم‌فاصله، فاصله، نویسهٔ نامرئی) پر شدند
+    [StationC] PASS  تاریخ در سربرگ پر شد
+    [StationC] PASS  هیچ {{...}} پرنشده‌ای نماند
+    [StationC] PASS  قالب‌بندی متن کنار فیلد (پررنگ) دست نخورد
+    [StationC] PASS  فایل «بدون پر کردن» که {{تاریخ}} دارد هم پر شد (بی‌شماره)
 PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کار می‌کند
 == 1) سیستم الف مستقل: داده‌های اولیه + آزمون باگ شمارهٔ پیش‌نمایش
     [StationA] mode=Standalone station=- db=C:\qa-work\StationA\Data\certdb.sqlite
     [StationA] PASS  پیش‌نمایش شمارهٔ بعدی را نشان می‌دهد: 1405/00001
     [StationA] PASS  فیلد شمارهٔ نامه سیستمی (غیرقابل ویرایش) است
     [StationA] PASS  صدور نامهٔ قالب‌دار: 1405/00001
-    [StationA] PASS  شمارهٔ واقعی داخل خود نامه نوشته شده (نه متن پیش‌نمایش): گواهی — شمارهٔ نامه: 1405/00001 — مریم اکبری — تاریخ: 1405/09/23
+    [StationA] PASS  شمارهٔ واقعی داخل خود نامه نوشته شده (نه متن پیش‌نمایش): گواهی — شمارهٔ نامه: 1405/00001 — مریم اکبری — تاریخ: 1405/09/25
     [StationA] PASS  ثبت دستی شماره در حالت مستقل: 1405/00002
 == 2) اتصال الف (اولین سیستم، انتقال داده) و ب (پیوستن)
     [StationA] mode=Standalone station=- db=C:\qa-work\StationA\Data\certdb.sqlite
@@ -19,16 +33,16 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     [StationB] mode=Standalone station=- db=C:\qa-work\StationB\Data\certdb.sqlite
     [StationB] PASS  اتصال به پوشهٔ مشترک: این سیستم به داده‌های موجود در پوشهٔ مشترک وصل شد. داده‌های قبلی همین سیستم دست‌نخورده روی خودش باقی می‌ماند (با «قطع اتصال» دوباره قابل استفاده است).  شمارهٔ این سیستم: 002
 == 3) صدور هم‌زمان روی دو سیستم متصل
+    [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
+    [StationB] PASS  ثبت شماره: 1405/00004
+    [StationB] PASS  ثبت شماره: 1405/00007
+    [StationB] PASS  ثبت شماره: 1405/00008
+    [StationB] PASS  ثبت شماره: 1405/00009
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
     [StationA] PASS  ثبت شماره: 1405/00003
     [StationA] PASS  ثبت شماره: 1405/00005
-    [StationA] PASS  ثبت شماره: 1405/00007
-    [StationA] PASS  ثبت شماره: 1405/00008
-    [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
-    [StationB] PASS  ثبت شماره: 1405/00004
-    [StationB] PASS  ثبت شماره: 1405/00006
-    [StationB] PASS  ثبت شماره: 1405/00009
-    [StationB] PASS  ثبت شماره: 1405/00010
+    [StationA] PASS  ثبت شماره: 1405/00006
+    [StationA] PASS  ثبت شماره: 1405/00010
 == 4) الف: افزودن فایل پذیرش (متصل) و ورود دستی به حالت قطع شبکه، سپس قطع واقعی
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
     [StationA] PASS  افزودن فایل پذیرش پرشدنی
@@ -43,7 +57,7 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     [StationA] PASS  ثبت شماره در قطع شبکه: 001-1405/00002
     [StationA] PASS  ثبت شماره در قطع شبکه: 001-1405/00003
     [StationA] PASS  صدور نامهٔ قالب‌دار در قطع شبکه: 001-1405/00004
-    [StationA] PASS  شمارهٔ با پیش‌شماره داخل نامه نوشته شده: گواهی — شمارهٔ نامه: 001-1405/00004 — مریم اکبری — تاریخ: 1405/09/23
+    [StationA] PASS  شمارهٔ با پیش‌شماره داخل نامه نوشته شده: گواهی — شمارهٔ نامه: 001-1405/00004 — مریم اکبری — تاریخ: 1405/09/25
     [StationA] print job recorded offline
     [StationA] PASS  پذیرش در قطع شبکه، فایل دارای شماره شمارهٔ اضطراری گرفت: 001-1405/00005 |
     [StationA] PASS  تغییر تنظیمات در قطع شبکه با پیام روشن رد شد
@@ -145,7 +159,7 @@ PASS  پنج دستهٔ همگام‌سازی ثبت شده (واقعی: 5)
 PASS  شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده (9)
 PASS  دو سیستم با شمارهٔ ۱ و ۲ ثبت شده‌اند
 PASS  سابقهٔ پذیرش حالت قطع شبکه منتقل شده (1)
-PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261214-204213_سارا رضایی
+PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261216-121139_سارا رضایی
 PASS  فایل پذیرش دارای {{شماره_نامه}} شمارهٔ رسمی گرفته و در سوابق نامه‌ها ثبت شده
 PASS  شمارهٔ رسمی داخل خود فایل پذیرش نوشته شده (001-1405/00005)
 PASS  نامهٔ قالب‌دار حالت قطع شبکه منتقل شده
