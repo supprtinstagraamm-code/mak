@@ -58,13 +58,13 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
 == 3) صدور هم‌زمان روی دو سیستم متصل
     [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
     [StationB] PASS  ثبت شماره: 1405/00004
+    [StationB] PASS  ثبت شماره: 1405/00006
     [StationB] PASS  ثبت شماره: 1405/00007
     [StationB] PASS  ثبت شماره: 1405/00008
-    [StationB] PASS  ثبت شماره: 1405/00009
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
     [StationA] PASS  ثبت شماره: 1405/00003
     [StationA] PASS  ثبت شماره: 1405/00005
-    [StationA] PASS  ثبت شماره: 1405/00006
+    [StationA] PASS  ثبت شماره: 1405/00009
     [StationA] PASS  ثبت شماره: 1405/00010
 == 4) الف: افزودن فایل پذیرش (متصل) و ورود دستی به حالت قطع شبکه، سپس قطع واقعی
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
@@ -187,7 +187,7 @@ PASS  پنج دستهٔ همگام‌سازی ثبت شده (واقعی: 5)
 PASS  شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده (9)
 PASS  دو سیستم با شمارهٔ ۱ و ۲ ثبت شده‌اند
 PASS  سابقهٔ پذیرش حالت قطع شبکه منتقل شده (1)
-PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261218-092846_سارا رضایی
+PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261218-094353_سارا رضایی
 PASS  فایل پذیرش دارای {{شماره_نامه}} شمارهٔ رسمی گرفته و در سوابق نامه‌ها ثبت شده
 PASS  شمارهٔ رسمی داخل خود فایل پذیرش نوشته شده (001-1405/00005)
 PASS  نامهٔ قالب‌دار حالت قطع شبکه منتقل شده
