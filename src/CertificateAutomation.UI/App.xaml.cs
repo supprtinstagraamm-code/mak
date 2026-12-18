@@ -117,6 +117,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<AdvancedSearchViewModel>();
         services.AddSingleton<ActivityLogViewModel>();
         services.AddSingleton<OnboardingViewModel>();
+        services.AddSingleton<KitchenViewModel>();
 
         services.AddSingleton<ShellWindow>();
 

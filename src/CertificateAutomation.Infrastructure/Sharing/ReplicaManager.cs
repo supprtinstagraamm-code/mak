@@ -24,8 +24,13 @@ internal static class ReplicaManager
     {
         "Settings", "Employees", "ColumnMappings", "LetterTemplates", "TemplatePlaceholders",
         "NumberSequences", "AppUsers", "OnboardingGroups", "OnboardingFiles", "OnboardingGroupFiles",
-        "Reminders", "Stations", "SyncBatches"
+        "Reminders", "Stations", "SyncBatches", "KitchenWorkshops"
     };
+
+    /// <summary>
+    /// جدول‌های آشپزخانه: در حالت اضطراری قابل ثبت و اصلاح‌اند و پس از اتصال با «تاریخ روز» ادغام می‌شوند.
+    /// </summary>
+    private static readonly string[] KitchenTables = { "KitchenDays", "KitchenCounts", "KitchenChanges" };
 
     public const string LockedMessage =
         "در حالت قطع شبکه (حالت اضطراری) این تغییر ممکن نیست. پس از برقراری ارتباط با پوشهٔ مشترک دوباره انجام دهید.";
@@ -276,12 +281,24 @@ DROP TRIGGER IF EXISTS offline_fence_{table};
 CREATE TRIGGER offline_fence_{table} BEFORE INSERT ON {table}
 BEGIN SELECT RAISE(ABORT, '{msg}'); END;");
         }
+        foreach (var table in KitchenTables)
+        {
+            foreach (var op in new[] { "INSERT", "UPDATE", "DELETE" })
+            {
+                sb.Append($@"
+DROP TRIGGER IF EXISTS offline_fence_{table}_{op};
+CREATE TRIGGER offline_fence_{table}_{op} BEFORE {op} ON {table}
+BEGIN SELECT RAISE(ABORT, '{msg}'); END;");
+            }
+        }
         return sb.ToString();
     }
 
     public static string DropFenceTriggersSql() => string.Concat(
         TrackedTables.Concat(new[] { "ReminderNotifications", "OfflineSequences" })
-            .Select(t => $"DROP TRIGGER IF EXISTS offline_fence_{t};\n"));
+            .Select(t => $"DROP TRIGGER IF EXISTS offline_fence_{t};\n")
+            .Concat(KitchenTables.SelectMany(t => new[] { "INSERT", "UPDATE", "DELETE" }
+                .Select(op => $"DROP TRIGGER IF EXISTS offline_fence_{t}_{op};\n"))));
 
     /// <summary>تعداد ردیف‌های ثبت‌شده در حالت اضطراری (برای نمایش «در انتظار همگام‌سازی»).</summary>
     public static int CountPending(OfflineSession session)
@@ -293,7 +310,11 @@ BEGIN SELECT RAISE(ABORT, '{msg}'); END;");
                 new { w = session.Watermarks.TryGetValue("Letters", out var a) ? a : 0 });
             var onboarding = db.ExecuteScalar<long>("SELECT COUNT(*) FROM OnboardingRecords WHERE Id > @w;",
                 new { w = session.Watermarks.TryGetValue("OnboardingRecords", out var b) ? b : 0 });
-            return (int)(letters + onboarding);
+            var kitchen = db.ExecuteScalar<long>(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='KitchenDays';") > 0
+                ? db.ExecuteScalar<long>("SELECT COUNT(*) FROM KitchenDays WHERE UpdatedAtUtc >= @s;", new { s = session.StartedAtUtc })
+                : 0;
+            return (int)(letters + onboarding + kitchen);
         }
         catch
         {

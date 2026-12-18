@@ -12,7 +12,7 @@ namespace CertificateAutomation.Infrastructure.Data;
 public class DbInitializer
 {
     /// <summary>نسخه فعلی اسکیما. با هر تغییر ساختار، یک واحد افزایش می‌یابد.</summary>
-    public const int CurrentSchemaVersion = 5;
+    public const int CurrentSchemaVersion = 6;
 
     private readonly ISqliteConnectionFactory _factory;
     private readonly IPasswordHasher _hasher;
@@ -147,6 +147,12 @@ CREATE TABLE IF NOT EXISTS ReminderNotifications (
             // کار چند سیستم و حالت اضطراری (ستون OfflineStation و جدول‌های همگام‌سازی).
             ApplySharingSchema(db);
         }
+
+        if (fromVersion < 6)
+        {
+            // بخش «آشپزخانه»: کارگاه‌ها، آمار روزانهٔ غذا، سفارشات و سابقهٔ تغییرات پس از چاپ.
+            ApplyKitchenSchema(db);
+        }
     }
 
     /// <summary>گروه‌های پیش‌فرض پذیرش؛ فقط اگر هیچ گروهی وجود نداشته باشد.</summary>
@@ -164,6 +170,73 @@ CREATE TABLE IF NOT EXISTS ReminderNotifications (
         db.Execute(SchemaSql);
         db.Execute(OnboardingSchemaSql);
         ApplySharingSchema(db);
+        ApplyKitchenSchema(db);
+    }
+
+    /// <summary>
+    /// نسخهٔ ۶: بخش آشپزخانه.
+    ///   ● KitchenWorkshops: کارگاه‌ها و نام برگهٔ اکسل ماهانهٔ هرکدام.
+    ///   ● KitchenDays: یک ردیف برای هر روز (توضیحات، سفارشات، وضعیت چاپ).
+    ///   ● KitchenCounts: تعداد صبحانه/ناهار/شام هر کارگاه در هر روز.
+    ///   ● KitchenChanges: سابقهٔ عددهایی که بعد از چاپ تغییر کرده‌اند.
+    /// </summary>
+    private static void ApplyKitchenSchema(IDbConnection db)
+    {
+        db.Execute(@"
+CREATE TABLE IF NOT EXISTS KitchenWorkshops (
+    Id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name       TEXT NOT NULL,
+    SheetName  TEXT NOT NULL DEFAULT '',
+    SortOrder  INTEGER NOT NULL DEFAULT 0,
+    IsActive   INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS KitchenDays (
+    Id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    Day              TEXT NOT NULL UNIQUE,
+    Note             TEXT NOT NULL DEFAULT '',
+    ExtrasMask       INTEGER NOT NULL DEFAULT 0,
+    PrintCount       INTEGER NOT NULL DEFAULT 0,
+    LastPrintedAt    TEXT,
+    EditedAfterPrint INTEGER NOT NULL DEFAULT 0,
+    UpdatedAtUtc     TEXT NOT NULL,
+    UpdatedBy        TEXT
+);
+
+CREATE TABLE IF NOT EXISTS KitchenCounts (
+    DayId        INTEGER NOT NULL REFERENCES KitchenDays(Id) ON DELETE CASCADE,
+    WorkshopId   INTEGER NOT NULL,
+    WorkshopName TEXT NOT NULL,
+    SortOrder    INTEGER NOT NULL DEFAULT 0,
+    Breakfast    INTEGER NOT NULL DEFAULT 0,
+    Lunch        INTEGER NOT NULL DEFAULT 0,
+    Dinner       INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (DayId, WorkshopId)
+);
+
+CREATE TABLE IF NOT EXISTS KitchenChanges (
+    Id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    Day          TEXT NOT NULL,
+    WorkshopName TEXT NOT NULL,
+    OldValues    TEXT NOT NULL,
+    NewValues    TEXT NOT NULL,
+    ChangedAtUtc TEXT NOT NULL,
+    ChangedBy    TEXT
+);
+CREATE INDEX IF NOT EXISTS IX_KitchenChanges_Day ON KitchenChanges(Day);");
+
+        // کارگاه‌های پیش‌فرض (از برگهٔ آمار روزانهٔ فعلی)؛ فقط اگر هیچ کارگاهی تعریف نشده باشد.
+        if (db.ExecuteScalar<long>("SELECT COUNT(*) FROM KitchenWorkshops;") == 0)
+        {
+            var names = new[]
+            {
+                "آمادگاه پشتیبانی", "اسکله نفتی", "اجاره شناورها", "سینکرولیفت",
+                "ستاد بندرعباس", "پردیس۵", "پردیس۲", "اسکله حقانی"
+            };
+            for (var i = 0; i < names.Length; i++)
+                db.Execute("INSERT INTO KitchenWorkshops (Name, SheetName, SortOrder, IsActive) VALUES (@n, @n, @o, 1);",
+                    new { n = names[i], o = i + 1 });
+        }
     }
 
     /// <summary>

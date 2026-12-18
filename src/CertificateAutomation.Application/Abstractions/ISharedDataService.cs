@@ -65,6 +65,8 @@ public class SyncReport
     public int OnboardingCount { get; set; }
     public int PrintCount { get; set; }
     public int FileCount { get; set; }
+    /// <summary>روزهای آمار غذای آشپزخانه که در حالت قطع شبکه ثبت یا اصلاح شده‌اند.</summary>
+    public int KitchenDayCount { get; set; }
     public List<string> Numbers { get; } = new();
     public List<string> Warnings { get; } = new();
 }

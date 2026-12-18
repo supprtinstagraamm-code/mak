@@ -27,6 +27,7 @@ public partial class ShellViewModel : ObservableObject
     private readonly IReminderService _reminderService;
     private readonly AdvancedSearchViewModel _advancedSearch;
     private readonly OnboardingViewModel _onboarding;
+    private readonly KitchenViewModel _kitchen;
     private readonly ISharedDataService _sharing;
 
     public ShellViewModel(
@@ -44,6 +45,7 @@ public partial class ShellViewModel : ObservableObject
         IReminderService reminderService,
         AdvancedSearchViewModel advancedSearch,
         OnboardingViewModel onboarding,
+        KitchenViewModel kitchen,
         ISharedDataService sharing)
     {
         _sharing = sharing;
@@ -61,6 +63,7 @@ public partial class ShellViewModel : ObservableObject
         _reminderService = reminderService;
         _advancedSearch = advancedSearch;
         _onboarding = onboarding;
+        _kitchen = kitchen;
 
         // وقتی مدیر تنظیمات (از جمله لوگو) را ذخیره کرد، نوار کناری فوری به‌روز شود.
         _settingsPage.OnSettingsSaved = RefreshHeader;
@@ -128,12 +131,13 @@ public partial class ShellViewModel : ObservableObject
         RefreshHeader();
         await CurrentPage.OnNavigatedToAsync();
 
-        if (report.LetterCount + report.OnboardingCount + report.PrintCount == 0) return;
+        if (report.LetterCount + report.OnboardingCount + report.PrintCount + report.KitchenDayCount == 0) return;
 
         var msg = "ارتباط با پوشهٔ مشترک برقرار شد و کارهای زمان قطع شبکه منتقل شد:\n\n" +
                   $"• نامه و شمارهٔ ثبت‌شده: {Fa(report.LetterCount.ToString())}\n" +
                   $"• پذیرش نیروی جدید: {Fa(report.OnboardingCount.ToString())}\n" +
                   $"• سابقهٔ چاپ: {Fa(report.PrintCount.ToString())}\n" +
+                  $"• روزهای آمار غذا (آشپزخانه): {Fa(report.KitchenDayCount.ToString())}\n" +
                   $"• فایل خروجی کپی‌شده: {Fa(report.FileCount.ToString())}";
 
         if (report.Numbers.Count > 0)
@@ -289,6 +293,7 @@ public partial class ShellViewModel : ObservableObject
             "reminders" => _reminders,
             "advancedsearch" => _advancedSearch,
             "onboarding" => _onboarding,
+            "kitchen" => _kitchen,
             "settings" => _settingsPage,
             _ => _dashboard
         };

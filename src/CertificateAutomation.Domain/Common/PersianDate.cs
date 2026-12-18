@@ -27,6 +27,41 @@ public static class PersianDate
         return $"{year:0000}/{month:00}/{day:00}";
     }
 
+    /// <summary>نام روز هفته به فارسی (شنبه ... جمعه).</summary>
+    public static string WeekDayName(DateTime date) => date.DayOfWeek switch
+    {
+        DayOfWeek.Saturday => "شنبه",
+        DayOfWeek.Sunday => "یکشنبه",
+        DayOfWeek.Monday => "دوشنبه",
+        DayOfWeek.Tuesday => "سه‌شنبه",
+        DayOfWeek.Wednesday => "چهارشنبه",
+        DayOfWeek.Thursday => "پنجشنبه",
+        _ => "جمعه"
+    };
+
+    /// <summary>نام روز هفتهٔ یک تاریخ شمسی؛ اگر تاریخ نامعتبر باشد رشتهٔ خالی.</summary>
+    public static string WeekDayName(string persianDate)
+        => TryParse(persianDate, out var d) ? WeekDayName(d) : string.Empty;
+
+    /// <summary>یکسان‌سازی تاریخ شمسی به قالب yyyy/MM/dd با ارقام انگلیسی.</summary>
+    public static bool TryNormalize(string? input, out string normalized)
+    {
+        normalized = string.Empty;
+        if (!TryParse(input, out var d)) return false;
+        normalized = ToPersian(d);
+        return true;
+    }
+
+    /// <summary>جابه‌جایی تاریخ شمسی به اندازهٔ چند روز.</summary>
+    public static string AddDays(string persianDate, int days)
+        => TryParse(persianDate, out var d) ? ToPersian(d.AddDays(days)) : persianDate;
+
+    /// <summary>سال و ماه شمسی یک تاریخ میلادی.</summary>
+    public static (int Year, int Month) YearMonth(DateTime date) => (Calendar.GetYear(date), Calendar.GetMonth(date));
+
+    /// <summary>تعداد روزهای یک ماه شمسی.</summary>
+    public static int DaysInMonth(int year, int month) => Calendar.GetDaysInMonth(year, month);
+
     /// <summary>تاریخ شمسی امروز.</summary>
     public static string Today() => ToPersian(DateTime.Now);
 

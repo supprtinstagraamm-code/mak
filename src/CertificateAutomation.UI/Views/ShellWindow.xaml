@@ -59,6 +59,16 @@
                 </views:OnboardingView.Triggers>
             </views:OnboardingView>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:KitchenViewModel}">
+            <views:KitchenView>
+                <views:KitchenView.RenderTransform><TranslateTransform /></views:KitchenView.RenderTransform>
+                <views:KitchenView.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
+                    </EventTrigger>
+                </views:KitchenView.Triggers>
+            </views:KitchenView>
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:IssueLetterViewModel}">
             <views:IssueLetterView>
                 <views:IssueLetterView.RenderTransform><TranslateTransform /></views:IssueLetterView.RenderTransform>
@@ -329,6 +339,15 @@
                             <Path Data="{StaticResource IconOnboard}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                             <TextBlock Text="پذیرش نیروی جدید" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
+                                 Command="{Binding NavigateCommand}" CommandParameter="kitchen">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconKitchen}" Width="19" Height="19" Stretch="Uniform"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            <TextBlock Text="آشپزخانه" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 

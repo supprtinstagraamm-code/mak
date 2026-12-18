@@ -1,0 +1,510 @@
+<UserControl x:Class="CertificateAutomation.UI.Views.KitchenView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:CertificateAutomation.UI.Converters"
+             FlowDirection="RightToLeft">
+
+    <UserControl.Resources>
+        <conv:PersianDigitsConverter x:Key="Fa" />
+        <conv:NullToVisibilityConverter x:Key="NullVis" />
+
+        <!-- خانهٔ عدد در جدول آمار روزانه -->
+        <Style x:Key="CountBox" TargetType="TextBox" BasedOn="{StaticResource AppTextBox}">
+            <Setter Property="Width" Value="96" />
+            <Setter Property="Margin" Value="6,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="4,5" />
+        </Style>
+
+        <Style x:Key="ColHeader" TargetType="TextBlock" BasedOn="{StaticResource TextSubtitle}">
+            <Setter Property="Width" Value="96" />
+            <Setter Property="Margin" Value="6,0" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style x:Key="TotalCell" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+            <Setter Property="Width" Value="96" />
+            <Setter Property="Margin" Value="6,0" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+
+        <Style x:Key="SmallGhost" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+        </Style>
+
+    </UserControl.Resources>
+
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Style="{StaticResource TextSubtitle}"
+                   Margin="4,8,4,0"
+                   Visibility="{Binding StatusMessage, Converter={StaticResource NullVis}}" />
+
+        <TabControl SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
+
+            <!-- ============================ تب ۱: آمار روزانه ============================ -->
+            <TabItem Header="آمار روزانه">
+                <DockPanel>
+                    <!-- نوار چاپ -->
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconPrint}" Fill="{DynamicResource TextSecondary}" Stretch="Uniform"
+                                      Width="18" Height="18" />
+                                <TextBlock Text="چاپگر:" Style="{StaticResource TextSubtitle}" Margin="8,0,8,0" VerticalAlignment="Center" />
+                                <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedPrinter}"
+                                          Width="230" FontFamily="{DynamicResource AppFont}" Padding="8,6" FontSize="13" />
+                                <TextBlock Text="تعداد نسخه:" Style="{StaticResource TextSubtitle}" Margin="16,0,8,0" VerticalAlignment="Center" />
+                                <TextBox Style="{StaticResource AppTextBox}" Width="50" HorizontalContentAlignment="Center"
+                                         Text="{Binding Copies, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="(آشپزخانه + بایگانی)" Style="{StaticResource TextCaption}" Margin="8,0,0,0"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left">
+                                <Button Content="دیدن برگه" Style="{StaticResource GhostButton}"
+                                        Command="{Binding OpenSheetFileCommand}" Margin="0,0,8,0"
+                                        ToolTip="برگهٔ چاپی را در Word باز می‌کند" />
+                                <Button Content="ذخیره" Style="{StaticResource GhostButton}"
+                                        Command="{Binding SaveDayCommand}" Margin="0,0,8,0" />
+                                <Button Content="ذخیره و چاپ" Style="{StaticResource PrimaryButton}"
+                                        Command="{Binding SaveAndPrintCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="2*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- جدول آمار -->
+                        <Border Style="{StaticResource Card}" Padding="16">
+                            <DockPanel>
+                                <!-- انتخاب روز -->
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                        <Button Content="‹ روز قبل" Style="{StaticResource SmallGhost}"
+                                                Command="{Binding ChangeDayCommand}" CommandParameter="-1" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Width="120" FlowDirection="LeftToRight"
+                                                 HorizontalContentAlignment="Center" FontSize="14"
+                                                 Text="{Binding DayText, Converter={StaticResource Fa}, UpdateSourceTrigger=LostFocus}">
+                                            <TextBox.InputBindings>
+                                                <KeyBinding Key="Enter" Command="{Binding GoToDayCommand}" />
+                                            </TextBox.InputBindings>
+                                        </TextBox>
+                                        <Button Content="روز بعد ›" Style="{StaticResource SmallGhost}" Margin="6,0,6,0"
+                                                Command="{Binding ChangeDayCommand}" CommandParameter="1" />
+                                        <Button Content="فردا" Style="{StaticResource SmallGhost}"
+                                                Command="{Binding ChangeDayCommand}" CommandParameter="tomorrow" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding DayTitle}" Style="{StaticResource TextTitle}" FontSize="18"
+                                               HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0,0,0" />
+                                </DockPanel>
+
+                                <!-- وضعیت روز -->
+                                <Border DockPanel.Dock="Top" CornerRadius="8" Padding="10,6" Margin="0,0,0,10">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DayStatusIsWarning}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding DayStatus}" Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" />
+                                </Border>
+
+                                <!-- سرستون‌ها -->
+                                <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="کارگاه" Style="{StaticResource TextSubtitle}" FontWeight="SemiBold" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <TextBlock Text="صبحانه" Style="{StaticResource ColHeader}" />
+                                        <TextBlock Text="ناهار" Style="{StaticResource ColHeader}" />
+                                        <TextBlock Text="شام" Style="{StaticResource ColHeader}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- جمع -->
+                                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="0,1,0,0"
+                                        Padding="0,10,0,0" Margin="0,6,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="170" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="جمع" Style="{StaticResource TextTitle}" FontSize="15" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <TextBlock Text="{Binding TotalBreakfast}" Style="{StaticResource TotalCell}" />
+                                            <TextBlock Text="{Binding TotalLunch}" Style="{StaticResource TotalCell}" />
+                                            <TextBlock Text="{Binding TotalDinner}" Style="{StaticResource TotalCell}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="RowsList" ItemsSource="{Binding Rows}" KeyboardNavigation.TabNavigation="Continue">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="170" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource TextBase}" FontSize="14"
+                                                               FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                        <TextBox Style="{StaticResource CountBox}"
+                                                                 Text="{Binding BreakfastText, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <TextBox Style="{StaticResource CountBox}"
+                                                                 Text="{Binding LunchText, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <TextBox Style="{StaticResource CountBox}"
+                                                                 Text="{Binding DinnerText, UpdateSourceTrigger=PropertyChanged}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Hint}" Style="{StaticResource TextCaption}"
+                                                               Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center"
+                                                               Margin="8,0,0,0" TextWrapping="Wrap" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- توضیحات، هشدارها، سابقه -->
+                        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="16" Margin="0,0,10,0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="توضیحات این روز" Style="{StaticResource TextTitle}" FontSize="15" Margin="0,0,0,6" />
+                                    <TextBox Style="{StaticResource AppTextBox}" Height="70" TextWrapping="Wrap" AcceptsReturn="True"
+                                             VerticalContentAlignment="Top"
+                                             Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="مثلاً: غذای ویژه برای ناهار حقانی" Style="{StaticResource TextCaption}"
+                                               Foreground="{DynamicResource TextMuted}" Margin="0,4,0,14" />
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                        <Button Content="کپی از روز قبل" Style="{StaticResource SmallGhost}"
+                                                Command="{Binding CopyPreviousCommand}"
+                                                ToolTip="عددها را از آخرین روزِ ثبت‌شده می‌آورد تا فقط تغییرات را اصلاح کنید" />
+                                        <Button Content="بررسی عددها" Style="{StaticResource SmallGhost}" Command="{Binding CheckCommand}" />
+                                    </StackPanel>
+
+                                    <Border CornerRadius="8" Padding="10,8" Margin="0,0,0,14" Background="{DynamicResource WarningSoftBrush}"
+                                            Visibility="{Binding HasWarnings, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}">
+                                        <ItemsControl ItemsSource="{Binding Warnings}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,2" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+
+                                    <TextBlock Text="توضیحات ثابت پایین برگه" Style="{StaticResource TextTitle}" FontSize="15" Margin="0,0,0,6" />
+                                    <TextBlock Text="{Binding FixedNotesPreview}" Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" />
+                                    <TextBlock Text="(از تب «تنظیمات آشپزخانه» قابل تغییر است)" Style="{StaticResource TextCaption}"
+                                               Foreground="{DynamicResource TextMuted}" Margin="0,4,0,14" />
+
+                                    <StackPanel Visibility="{Binding HasChanges, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}">
+                                        <TextBlock Text="تغییرات بعد از چاپ (صبحانه/ناهار/شام)" Style="{StaticResource TextTitle}" FontSize="15" Margin="0,0,0,6" />
+                                        <ItemsControl ItemsSource="{Binding Changes}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" Style="{StaticResource TextCaption}" TextWrapping="Wrap" Margin="0,2" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ============================ تب ۲: سفارشات ماه ============================ -->
+            <TabItem Header="سفارشات ماه">
+                <Border Style="{StaticResource Card}" Padding="16">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <TextBlock Text="ماه:" Style="{StaticResource TextSubtitle}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <ComboBox ItemsSource="{Binding MonthNames}" SelectedIndex="{Binding MonthIndex}" Width="110"
+                                          FontFamily="{DynamicResource AppFont}" Padding="8,6" FontSize="13" />
+                                <ComboBox ItemsSource="{Binding Years}" SelectedItem="{Binding MonthYear}" Width="90" Margin="8,0,0,0"
+                                          FontFamily="{DynamicResource AppFont}" Padding="8,6" FontSize="13">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={StaticResource Fa}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                <Button Content="کپی از هفتهٔ قبل" Style="{StaticResource SmallGhost}"
+                                        Command="{Binding CopyExtrasFromLastWeekCommand}"
+                                        ToolTip="روزهای بدون تیک را از همان روزِ هفتهٔ قبل پر می‌کند" />
+                                <Button Content="ذخیرهٔ سفارشات" Style="{StaticResource PrimaryButton}" Margin="6,0,0,0"
+                                        Command="{Binding SaveExtrasCommand}" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,0,0,4"
+                                   Text="از روی لیست آشپزخانه، برای هر روز تیک بزنید چه چیزی با کدام وعده داده شده. تعداد هر قلم برابر آمار همان وعده حساب می‌شود (مثلاً «شام ← ترشی» یعنی ترشی به تعداد شام‌ها)." />
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding MonthSummary}" Style="{StaticResource TextCaption}"
+                                   Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,8" />
+
+                        <DataGrid ItemsSource="{Binding MonthDays}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  HeadersVisibility="Column" CanUserSortColumns="False" CanUserReorderColumns="False"
+                                  RowHeight="32" FontSize="12.5" SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="تاریخ" Binding="{Binding DayLabel}" Width="62" />
+                                <DataGridTextColumn Header="روز" Binding="{Binding WeekDay}" Width="74" />
+                                <DataGridTextColumn Header="ص / ن / ش" Binding="{Binding Totals}" Width="104" />
+                                <DataGridTemplateColumn Header="ناهار&#10;نوشابه" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding LSoda, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="ناهار&#10;دوغ" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding LDoogh, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="ناهار&#10;ماست" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding LYogurt, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="ناهار&#10;ترشی" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding LPickle, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="شام&#10;نوشابه" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding DSoda, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="شام&#10;دوغ" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding DDoogh, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="شام&#10;ماست" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding DYogurt, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="شام&#10;ترشی" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding DPickle, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="صبحانه&#10;نوشابه" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding BSoda, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="صبحانه&#10;دوغ" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding BDoogh, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="صبحانه&#10;ماست" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding BYogurt, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="صبحانه&#10;ترشی" Width="58">
+                                    <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding HasData}" IsChecked="{Binding BPickle, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="وضعیت برگه" Binding="{Binding Status}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+
+            <!-- ============================ تب ۳: اکسل ماهانهٔ مالی ============================ -->
+            <TabItem Header="اکسل ماهانهٔ مالی">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource Card}" Padding="16">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="پر کردن اکسل ماهانه" Style="{StaticResource TextTitle}" FontSize="16" Margin="0,0,0,6" />
+                                <TextBlock Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                           Text="اکسل همان ماه را (با برگه‌ها و فرمول‌های خودتان) انتخاب کنید. برنامه فقط تعداد صبحانه، ناهار و شام هر روز (و اگر ثبت شده باشد، سفارشات) را در برگهٔ هر کارگاه می‌نویسد. ستون‌های مبلغ و جمع، برگهٔ «مجموع» و ظاهر فایل دست نمی‌خورد و فایل اصلی شما عوض نمی‌شود؛ یک نسخهٔ پرشده کنارش ساخته می‌شود." />
+
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Left" Content="انتخاب فایل اکسل..." Style="{StaticResource GhostButton}"
+                                            Command="{Binding BrowseExcelCommand}" />
+                                    <TextBlock Text="{Binding ExcelPath}" Style="{StaticResource TextCaption}" VerticalAlignment="Center"
+                                               Margin="10,0,0,0" TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight" TextAlignment="Right" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding ExcelInfo}" Style="{StaticResource TextSubtitle}" FontWeight="SemiBold"
+                                           TextWrapping="Wrap" Margin="0,0,0,10" />
+
+                                <ItemsControl ItemsSource="{Binding ExcelSheets}" Margin="0,0,0,10">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="10,6" Margin="0,0,0,4" CornerRadius="6" BorderThickness="1"
+                                                    BorderBrush="{DynamicResource BorderBrushSoft}">
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource TextBase}" FontWeight="SemiBold" Width="150" />
+                                                    <TextBlock Text="{Binding Status}" Style="{StaticResource TextCaption}" TextWrapping="Wrap">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource TextCaption}">
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsWorkshop}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Border CornerRadius="8" Padding="10,8" Margin="0,0,0,12" Background="{DynamicResource WarningSoftBrush}"
+                                        Visibility="{Binding HasExcelWarnings, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}">
+                                    <ItemsControl ItemsSource="{Binding ExcelWarnings}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,2" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="ساخت اکسل پرشده" Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding FillExcelCommand}" IsEnabled="{Binding ExcelReady}" />
+                                    <Button Content="نمایش در پوشه" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                            Command="{Binding OpenExcelOutputCommand}"
+                                            Visibility="{Binding LastExcelOutput, Converter={StaticResource NullVis}}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- اتصال کارگاه‌ها به برگه‌ها -->
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="16" Margin="0,0,10,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="هر کارگاه در کدام برگه نوشته شود؟" Style="{StaticResource TextTitle}"
+                                       FontSize="16" Margin="0,0,0,6" />
+                            <TextBlock DockPanel.Dock="Top" Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       Text="اگر چند کارگاه یک برگه داشته باشند (مثلاً اجاره شناورها و جنوب شرق)، آمارشان در آن برگه جمع زده می‌شود." />
+                            <Button DockPanel.Dock="Bottom" Content="ذخیرهٔ اتصال‌ها" Style="{StaticResource GhostButton}"
+                                    HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding SaveMappingCommand}" />
+                            <DataGrid ItemsSource="{Binding Workshops}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                      CanUserDeleteRows="False" HeadersVisibility="Column" RowHeight="38" FontSize="13">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="کارگاه" Binding="{Binding Name}" IsReadOnly="True" Width="*" />
+                                    <DataGridTemplateColumn Header="برگهٔ اکسل" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ComboBox IsEditable="True" Margin="2" FontFamily="{DynamicResource AppFont}" Padding="6,3"
+                                                          ItemsSource="{Binding DataContext.SheetNames, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                          Text="{Binding SheetName, UpdateSourceTrigger=PropertyChanged}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="وضعیت" Binding="{Binding SheetStatus}" IsReadOnly="True" Width="100" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================ تب ۴: تنظیمات آشپزخانه ============================ -->
+            <TabItem Header="تنظیمات آشپزخانه">
+                <DockPanel>
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0">
+                        <Button Content="ذخیرهٔ تنظیمات آشپزخانه" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                                Command="{Binding SaveKitchenSettingsCommand}" />
+                    </Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Style="{StaticResource Card}" Padding="16">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="کارگاه‌ها" Style="{StaticResource TextTitle}" FontSize="16" Margin="0,0,0,6" />
+                                <TextBlock DockPanel.Dock="Top" Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                           Text="ترتیب این فهرست همان ترتیب ردیف‌های برگهٔ چاپی است. کارگاهی که سابقه دارد با حذف، فقط غیرفعال می‌شود." />
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button Content="افزودن" Style="{StaticResource SmallGhost}" Command="{Binding AddWorkshopCommand}" />
+                                    <Button Content="حذف" Style="{StaticResource SmallGhost}" Command="{Binding RemoveWorkshopCommand}" />
+                                    <Button Content="بالا ▲" Style="{StaticResource SmallGhost}" Command="{Binding MoveWorkshopCommand}" CommandParameter="up" />
+                                    <Button Content="پایین ▼" Style="{StaticResource SmallGhost}" Command="{Binding MoveWorkshopCommand}" CommandParameter="down" />
+                                </StackPanel>
+                                <DataGrid ItemsSource="{Binding Workshops}" SelectedItem="{Binding SelectedWorkshop}"
+                                          AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                          CanUserSortColumns="False" HeadersVisibility="Column" RowHeight="36" FontSize="13">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="نام کارگاه" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="*" />
+                                        <DataGridTextColumn Header="برگهٔ اکسل" Binding="{Binding SheetName, UpdateSourceTrigger=PropertyChanged}" Width="*" />
+                                        <DataGridCheckBoxColumn Header="فعال" Binding="{Binding IsActive, UpdateSourceTrigger=PropertyChanged}" Width="60"
+                                                                ElementStyle="{StaticResource GridCheckBoxDisplay}"
+                                                                EditingElementStyle="{StaticResource GridCheckBoxEditing}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="16" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="توضیحات ثابت پایین برگه" Style="{StaticResource TextTitle}" FontSize="16" Margin="0,0,0,6" />
+                                <TextBlock Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                           Text="این متن‌ها هر روز خودشان روی برگهٔ آشپزخانه چاپ می‌شوند." />
+                                <TextBlock Text="توضیحات ۱" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
+                                <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Note1, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                                <TextBlock Text="توضیحات ۲" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
+                                <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Note2, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                                <TextBlock Text="توضیحات ۳" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
+                                <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Note3, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                                <TextBlock Text="توضیحات ۴" Style="{StaticResource TextSubtitle}" Margin="0,0,0,4" />
+                                <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Note4, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

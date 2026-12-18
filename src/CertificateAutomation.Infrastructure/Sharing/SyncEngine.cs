@@ -149,6 +149,85 @@ VALUES (@b, @s, @now, @c, @d);",
         }
     }
 
+    private sealed class KitchenDayRow
+    {
+        public long Id { get; set; }
+        public string Day { get; set; } = string.Empty;
+        public string Note { get; set; } = string.Empty;
+        public long ExtrasMask { get; set; }
+        public long PrintCount { get; set; }
+        public string? LastPrintedAt { get; set; }
+        public long EditedAfterPrint { get; set; }
+        public string UpdatedAtUtc { get; set; } = string.Empty;
+        public string? UpdatedBy { get; set; }
+    }
+
+    private static void MergeKitchen(SqliteConnection rep, SqliteTransaction repTx, SqliteConnection sh, SqliteTransaction shTx,
+        OfflineSession session, SyncReport report)
+    {
+        var hasTable = rep.ExecuteScalar<long>("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='KitchenDays';", transaction: repTx) > 0;
+        if (!hasTable) return;
+
+        var since = session.StartedAtUtc;
+        foreach (var d in rep.Query<KitchenDayRow>("SELECT * FROM KitchenDays WHERE UpdatedAtUtc >= @since ORDER BY Day;", new { since }, repTx).ToList())
+        {
+            var shared = sh.QueryFirstOrDefault<KitchenDayRow>("SELECT * FROM KitchenDays WHERE Day = @day;", new { day = d.Day }, shTx);
+            var fa = CertificateAutomation.Domain.Common.PersianDate.ToPersianDigits(d.Day);
+
+            if (shared is not null && string.CompareOrdinal(shared.UpdatedAtUtc, since) >= 0)
+            {
+                if (string.CompareOrdinal(shared.UpdatedAtUtc, d.UpdatedAtUtc) > 0)
+                {
+                    report.Warnings.Add($"آمار غذای {fa} در زمان قطع شبکه روی سیستم دیگری هم تغییر کرده بود؛ نسخهٔ جدیدتر (سیستم دیگر) نگه داشته شد.");
+                    continue;
+                }
+                report.Warnings.Add($"آمار غذای {fa} در زمان قطع شبکه روی سیستم دیگری هم تغییر کرده بود؛ نسخهٔ جدیدتر (همین سیستم) نگه داشته شد.");
+            }
+
+            long dayId;
+            if (shared is null)
+            {
+                dayId = sh.ExecuteScalar<long>(@"
+INSERT INTO KitchenDays (Day, Note, ExtrasMask, PrintCount, LastPrintedAt, EditedAfterPrint, UpdatedAtUtc, UpdatedBy)
+VALUES (@Day, @Note, @ExtrasMask, @PrintCount, @LastPrintedAt, @EditedAfterPrint, @UpdatedAtUtc, @UpdatedBy);
+SELECT last_insert_rowid();", d, shTx);
+            }
+            else
+            {
+                dayId = shared.Id;
+                sh.Execute(@"
+UPDATE KitchenDays SET Note = @Note, ExtrasMask = @ExtrasMask, PrintCount = MAX(PrintCount, @PrintCount),
+       LastPrintedAt = COALESCE(@LastPrintedAt, LastPrintedAt), EditedAfterPrint = @EditedAfterPrint,
+       UpdatedAtUtc = @UpdatedAtUtc, UpdatedBy = @UpdatedBy
+WHERE Id = @SharedId;",
+                    new { d.Note, d.ExtrasMask, d.PrintCount, d.LastPrintedAt, d.EditedAfterPrint, d.UpdatedAtUtc, d.UpdatedBy, SharedId = shared.Id }, shTx);
+                sh.Execute("DELETE FROM KitchenCounts WHERE DayId = @dayId;", new { dayId }, shTx);
+            }
+
+            foreach (var c in rep.Query<(long WorkshopId, string WorkshopName, long SortOrder, long Breakfast, long Lunch, long Dinner)>(
+                         "SELECT WorkshopId, WorkshopName, SortOrder, Breakfast, Lunch, Dinner FROM KitchenCounts WHERE DayId = @id;",
+                         new { id = d.Id }, repTx))
+            {
+                sh.Execute(@"
+INSERT INTO KitchenCounts (DayId, WorkshopId, WorkshopName, SortOrder, Breakfast, Lunch, Dinner)
+VALUES (@dayId, @w, @n, @o, @b, @l, @dn);",
+                    new { dayId, w = c.WorkshopId, n = c.WorkshopName, o = c.SortOrder, b = c.Breakfast, l = c.Lunch, dn = c.Dinner }, shTx);
+            }
+
+            report.KitchenDayCount++;
+        }
+
+        foreach (var ch in rep.Query<(string Day, string WorkshopName, string OldValues, string NewValues, string ChangedAtUtc, string? ChangedBy)>(
+                     "SELECT Day, WorkshopName, OldValues, NewValues, ChangedAtUtc, ChangedBy FROM KitchenChanges WHERE ChangedAtUtc >= @since ORDER BY Id;",
+                     new { since }, repTx))
+        {
+            sh.Execute(@"
+INSERT INTO KitchenChanges (Day, WorkshopName, OldValues, NewValues, ChangedAtUtc, ChangedBy)
+VALUES (@Day, @WorkshopName, @OldValues, @NewValues, @ChangedAtUtc, @ChangedBy);",
+                new { ch.Day, ch.WorkshopName, ch.OldValues, ch.NewValues, ch.ChangedAtUtc, ch.ChangedBy }, shTx);
+        }
+    }
+
     private static void Apply(SqliteConnection rep, SqliteTransaction repTx, SqliteConnection sh, SqliteTransaction shTx,
         OfflineSession session, Func<string?, string> rewrite, SyncReport report, List<PendingExcelEntry> excel)
     {
@@ -251,6 +330,10 @@ VALUES (@b, @s, @now, @c, @d);",
                     new { t = values["PrintedAt"], id = letterId }, shTx);
             }
         }
+
+        // ---- آشپزخانه: روزهایی که در حالت قطع شبکه ثبت یا اصلاح شده‌اند، با «تاریخ» ادغام می‌شوند.
+        // اگر همان روز در این فاصله روی سیستم دیگری هم تغییر کرده باشد، تغییر جدیدتر می‌ماند و هشدار داده می‌شود.
+        MergeKitchen(rep, repTx, sh, shTx, session, report);
 
         // ---- سوابق پذیرش نیروی جدید
         var onboardingMap = new Dictionary<long, long>();
