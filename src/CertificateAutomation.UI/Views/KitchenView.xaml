@@ -379,7 +379,7 @@
                                                     BorderBrush="{DynamicResource BorderBrushSoft}">
                                                 <DockPanel>
                                                     <TextBlock Text="{Binding Name}" Style="{StaticResource TextBase}" FontWeight="SemiBold" Width="150" />
-                                                    <TextBlock Text="{Binding Status}" Style="{StaticResource TextCaption}" TextWrapping="Wrap">
+                                                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock" BasedOn="{StaticResource TextCaption}">
                                                                 <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
