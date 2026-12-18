@@ -71,11 +71,12 @@ static class Orchestrator
             DowngradeToV4(Path.Combine(rootC, "Data", "certdb.sqlite"));
             RunChild(rootC, "issue-manual", "1", "after-upgrade");
             RunChild(rootC, "onboarding-tricky", Path.Combine(work, "tricky-src"));
+            RunChild(rootC, "kitchen", Path.Combine(Path.GetDirectoryName(Path.GetFullPath(reportFile))!, "kitchen"));
             using (var c = new SqliteConnection($"Data Source={Path.Combine(rootC, "Data", "certdb.sqlite")};Pooling=False"))
             {
                 c.Open();
                 Check(c.ExecuteScalar<long>("SELECT COUNT(*) FROM pragma_table_info('Letters') WHERE name='OfflineStation';") == 1
-                      && c.ExecuteScalar<long>("SELECT Version FROM SchemaVersion;") == 5
+                      && c.ExecuteScalar<long>("SELECT Version FROM SchemaVersion;") == 6
                       && c.ExecuteScalar<long>("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('Stations','OfflineSequences','SyncBatches');") == 3,
                     "دیتابیس v4 به v5 ارتقا یافت و صدور شماره کار می‌کند");
             }
@@ -125,7 +126,9 @@ static class Orchestrator
             Log("== 10) تازه‌سازی کپی محلی پس از همگام‌سازی ناموفق، و قطع دوباره بلافاصله");
             Junction(linkA, share, false);
             RunChild(rootA, "auto-offline-issue");
+            RunChild(rootA, "kitchen-day", "1404/10/05", "11");   // آمار غذا در حالت قطع شبکه
             Junction(linkA, share, true);
+            RunChild(rootB, "kitchen-day", "1404/10/06", "22");   // آمار غذا روی سیستم دیگر (وصل)
             RunChild(rootB, "issue-manual", "1", "diverge");   // شناسه‌ها در پوشهٔ مشترک و کپی محلی متفاوت شوند
             var staleOut = RunChild(rootA, "sync-no-refresh");
             var staleNumber = staleOut.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("STALE-NUMBER="))?.Substring(13) ?? "";
@@ -140,6 +143,16 @@ static class Orchestrator
                 var wrongPrinted = c.ExecuteScalar<long>("SELECT COALESCE(SUM(PrintCount),0) FROM Letters WHERE Description LIKE 'diverge%';");
                 Check(staleNumber.Length > 0 && printedRight == 1 && wrongPrinted == 0,
                     $"چاپ ثبت‌شده روی کپی محلیِ تازه‌نشده به نامهٔ درست رسید ({staleNumber}: {printedRight}؛ نامهٔ دیگر: {wrongPrinted})");
+            }
+
+            using (var c = new SqliteConnection($"Data Source={Path.Combine(share, "Data", "certdb.sqlite")};Pooling=False"))
+            {
+                c.Open();
+                long Sum(string day) => c.ExecuteScalar<long>(
+                    "SELECT COALESCE(SUM(k.Breakfast),0) FROM KitchenCounts k JOIN KitchenDays d ON d.Id = k.DayId WHERE d.Day = @day;", new { day });
+                var n = c.ExecuteScalar<long>("SELECT COUNT(*) FROM KitchenWorkshops WHERE IsActive = 1;");
+                Check(Sum("1404/10/05") == 11 * n && Sum("1404/10/06") == 22 * n,
+                    $"آمار غذای ثبت‌شده در قطع شبکه منتقل شد و آمار سیستم دیگر هم ماند ({Sum("1404/10/05")} و {Sum("1404/10/06")})");
             }
 
             Log("== 11) بررسی نهایی دیتابیس مشترک");
@@ -233,6 +246,7 @@ static class Orchestrator
 static class Child
 {
     static IServiceProvider Sp = null!;
+    public static IServiceProvider Services => Sp;
     static T Get<T>() where T : notnull => Sp.GetRequiredService<T>();
 
     static void Ok(bool cond, string what)
@@ -277,6 +291,21 @@ static class Child
                         var r = await Get<ILetterIssueService>().IssueManualNumberAsync(a[2] + "-" + i, "QA");
                         Ok(r.IsSuccess, "ثبت شماره: " + (r.IsSuccess ? r.Value.LetterNumber : r.Error));
                     }
+                    break;
+                }
+                case "kitchen":
+                {
+                    await KitchenTest.Run(a[1]);
+                    break;
+                }
+                case "kitchen-day":
+                {
+                    var k = Get<IKitchenService>();
+                    var sheet = await k.GetDayAsync(a[1]);
+                    var n = int.Parse(a[2]);
+                    foreach (var r in sheet.Rows) { r.Breakfast = n; r.Lunch = n; r.Dinner = n; }
+                    var r2 = await k.SaveDayAsync(sheet, "QA");
+                    Ok(r2.IsSuccess, $"ثبت آمار غذای {a[1]} ({DataLocation.Mode}): " + (r2.IsSuccess ? "ok" : r2.Error));
                     break;
                 }
                 case "onboarding-tricky":
