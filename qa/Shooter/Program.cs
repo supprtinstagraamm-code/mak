@@ -159,7 +159,6 @@ foreach (var (label, file) in new[] {
     ("سوابق نامه‌ها", "history"),
     ("قالب‌ها", "templates"),
     ("آمار و نمودارها", "statistics"),
-    ("جستجوی پیشرفته", "advanced-search"),
     ("یادآورها", "reminders") })
 {
     Step(file, () =>
@@ -224,6 +223,14 @@ foreach (var (label, file) in new[] {
             var list = main.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataGrid));
             var row = list?.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataItem));
             if (row != null) { row.Click(); Thread.Sleep(800); Shot(file + "-selected", main); }
+            var next = Find(main, "مرحلهٔ بعد ◄") ?? Find(main, "مرحلهٔ بعد");
+            if (next != null)
+            {
+                next.Click(); Thread.Sleep(1200);
+                Shot(file + "-step2", main);
+                var box = main.FindAllDescendants(cf => cf.ByControlType(ControlType.Edit)).FirstOrDefault(e => e.IsOffscreen == false);
+                if (box != null) { box.Click(); Keyboard.Type("گواهی"); Thread.Sleep(800); Shot(file + "-step2-search", main); }
+            }
         }
     });
 }
