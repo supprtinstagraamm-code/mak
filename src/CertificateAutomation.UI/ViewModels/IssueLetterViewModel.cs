@@ -100,6 +100,15 @@ public partial class IssueLetterViewModel : PageViewModelBase
 
     partial void OnSelectedCategoryChanged(string? value) => ApplyCategoryFilter();
 
+    /// <summary>جستجوی سریع نوع نامه (در عنوان و دستهٔ قالب‌ها).</summary>
+    [ObservableProperty] private string _templateSearch = string.Empty;
+
+    partial void OnTemplateSearchChanged(string value) => ApplyCategoryFilter();
+
+    private static string NormalizeSearch(string? s)
+        => (s ?? string.Empty).Replace('ي', 'ی').Replace('ك', 'ک').Replace('\u200C', ' ')
+            .Replace('ۀ', 'ه').Replace("  ", " ").Trim();
+
     // مرحله ۳
     public ObservableCollection<PlaceholderField> Fields { get; } = new();
     public ObservableCollection<string> Printers { get; } = new();
@@ -147,6 +156,7 @@ public partial class IssueLetterViewModel : PageViewModelBase
         SelectedEmployee = null;
         SelectedTemplate = null;
         EmployeeSearch = string.Empty;
+        TemplateSearch = string.Empty;
         BulkMode = false;
         Fields.Clear();
 
@@ -350,6 +360,17 @@ public partial class IssueLetterViewModel : PageViewModelBase
             ? _allTemplates
             : _allTemplates.Where(t =>
                 (string.IsNullOrWhiteSpace(t.Category) ? "سایر" : t.Category) == SelectedCategory);
+
+        // جستجو: همهٔ کلمه‌های نوشته‌شده باید در عنوان یا دستهٔ قالب باشند.
+        var words = NormalizeSearch(TemplateSearch).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length > 0)
+        {
+            filtered = filtered.Where(t =>
+            {
+                var hay = NormalizeSearch(t.Title + " " + t.Category).Replace(" ", "");
+                return words.All(w => hay.Contains(w, StringComparison.OrdinalIgnoreCase));
+            });
+        }
 
         foreach (var t in filtered) Templates.Add(t);
 

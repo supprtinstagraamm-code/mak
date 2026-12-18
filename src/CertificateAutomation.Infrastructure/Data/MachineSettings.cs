@@ -16,7 +16,9 @@ public static class MachineSettings
     {
         SettingKeys.DefaultPrinter,
         SettingKeys.NumberStampPosX,
-        SettingKeys.NumberStampPosY
+        SettingKeys.NumberStampPosY,
+        // مسیر الگوی اکسل ماهانهٔ آشپزخانه روی همین سیستم
+        "Kitchen.ExcelTemplate"
     };
 
     public static bool IsMachineKey(string key) => Keys.Contains(key);

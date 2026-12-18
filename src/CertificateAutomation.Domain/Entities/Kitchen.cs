@@ -49,17 +49,19 @@ public static class KitchenExtras
     public static int Set(int mask, KitchenMeal meal, KitchenExtra extra, bool on)
         => on ? mask | Bit(meal, extra) : mask & ~Bit(meal, extra);
 
-    /// <summary>تعداد یک قلم سفارش = جمع تعداد وعده‌هایی که آن قلم با آن‌ها داده شده.</summary>
+    /// <summary>
+    /// تعداد یک قلم سفارش = جمع تعداد وعده‌هایی که آن قلم با آن‌ها داده شده.
+    /// سفارشات فقط با ناهار و شام داده می‌شود؛ صبحانه حساب نمی‌شود.
+    /// </summary>
     public static int Count(int mask, KitchenExtra extra, int breakfast, int lunch, int dinner)
-        => (Has(mask, KitchenMeal.Breakfast, extra) ? breakfast : 0)
-         + (Has(mask, KitchenMeal.Lunch, extra) ? lunch : 0)
+        => (Has(mask, KitchenMeal.Lunch, extra) ? lunch : 0)
          + (Has(mask, KitchenMeal.Dinner, extra) ? dinner : 0);
 
     /// <summary>متن کوتاه، مثلاً «ناهار: دوغ، ماست — شام: نوشابه».</summary>
     public static string Describe(int mask)
     {
         var parts = new System.Collections.Generic.List<string>();
-        for (var m = 0; m < 3; m++)
+        for (var m = 1; m < 3; m++)
         {
             var items = new System.Collections.Generic.List<string>();
             for (var e = 0; e < 4; e++)

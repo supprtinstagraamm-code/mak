@@ -102,14 +102,26 @@ public interface IKitchenService
     Task<KitchenDaySheet?> GetSavedDayAsync(string day, CancellationToken ct = default);
 }
 
+/// <summary>نقش یک برگه در اکسل ماهانه.</summary>
+public enum KitchenSheetRole
+{
+    /// <summary>برگه‌ای که برنامه به آن دست نمی‌زند (مثل «اطلاعات»).</summary>
+    Other,
+    /// <summary>برگهٔ آمار یک کارگاه.</summary>
+    Workshop,
+    /// <summary>برگهٔ «مجموع»: جمع همهٔ کارگاه‌ها در هر روز.</summary>
+    Totals
+}
+
 /// <summary>وضعیت یک برگهٔ اکسل ماهانه.</summary>
 public class KitchenExcelSheetInfo
 {
     public string SheetName { get; set; } = string.Empty;
-    /// <summary>برگهٔ آمار کارگاه است (ستون تاریخ و صبحانه/ناهار/شام دارد و جمع برگه‌های دیگر نیست).</summary>
-    public bool IsWorkshopSheet { get; set; }
+    public KitchenSheetRole Role { get; set; }
+    public bool IsWorkshopSheet => Role == KitchenSheetRole.Workshop;
     public string Reason { get; set; } = string.Empty;
-    public int DateRowCount { get; set; }
+    /// <summary>تعداد ردیف‌های روز (ردیف‌های بین سرستون و ردیف «مجموع»).</summary>
+    public int DayRowCount { get; set; }
     public bool HasExtrasColumns { get; set; }
 }
 
@@ -118,10 +130,10 @@ public class KitchenExcelAnalysis
 {
     public string FilePath { get; set; } = string.Empty;
     public List<KitchenExcelSheetInfo> Sheets { get; } = new();
-    /// <summary>روزهایی که در اکسل ردیف دارند (yyyy/MM/dd).</summary>
-    public List<string> Days { get; } = new();
-    public int Year { get; set; }
-    public int Month { get; set; }
+    /// <summary>کمترین تعداد ردیف روز در برگه‌های آمار (باید حداقل به تعداد روزهای ماه باشد).</summary>
+    public int MinDayRows { get; set; }
+    /// <summary>ماهی که الان در فایل نوشته شده (از روی تاریخ اولین ردیف)، اگر خوانا باشد.</summary>
+    public string? CurrentMonthInFile { get; set; }
 }
 
 /// <summary>نتیجهٔ پر کردن اکسل.</summary>
@@ -130,8 +142,22 @@ public class KitchenExcelResult
     public string OutputPath { get; set; } = string.Empty;
     public int SheetsFilled { get; set; }
     public int CellsWritten { get; set; }
-    public bool ExtrasWritten { get; set; }
     public List<string> Warnings { get; } = new();
+}
+
+/// <summary>جمع ماهانهٔ یک کارگاه (برای پیش‌نمایش پیش از ساخت اکسل).</summary>
+public class KitchenWorkshopMonthTotal
+{
+    public long WorkshopId { get; set; }
+    public string WorkshopName { get; set; } = string.Empty;
+    public string SheetName { get; set; } = string.Empty;
+    public int Breakfast { get; set; }
+    public int Lunch { get; set; }
+    public int Dinner { get; set; }
+    public int Soda { get; set; }
+    public int Doogh { get; set; }
+    public int Yogurt { get; set; }
+    public int Pickle { get; set; }
 }
 
 public interface IKitchenExcelExporter
@@ -139,9 +165,12 @@ public interface IKitchenExcelExporter
     Result<KitchenExcelAnalysis> Analyze(string filePath);
 
     /// <summary>
-    /// ساخت نسخهٔ پرشده از اکسل ماهانه. فقط خانه‌های ورودی برگه‌های کارگاه (تعداد صبحانه/ناهار/شام و
-    /// در صورت ثبت، سفارشات) نوشته می‌شوند؛ ستون‌های مبلغ و جمع، برگهٔ «مجموع» و ظاهر فایل دست نمی‌خورد.
-    /// فایل اصلی تغییر نمی‌کند.
+    /// ساخت اکسل ماه year/month از روی فایل الگو. در برگه‌های کارگاه و برگهٔ «مجموع» فقط ستون‌های آماری
+    /// نوشته می‌شود: تاریخ و روز هفته (اگر فرمول نباشند)، تعداد صبحانه/ناهار/شام و سفارشات.
+    /// ستون‌های مبلغ و جمع، فرمول‌ها، قیمت‌ها و ظاهر فایل دست نمی‌خورد. فایل الگو تغییر نمی‌کند.
     /// </summary>
-    Task<Result<KitchenExcelResult>> FillAsync(string sourcePath, string outputPath, CancellationToken ct = default);
+    Task<Result<KitchenExcelResult>> FillAsync(string sourcePath, string outputPath, int year, int month, CancellationToken ct = default);
+
+    /// <summary>جمع ماهانهٔ هر کارگاه (تعداد وعده‌ها و سفارشات).</summary>
+    IReadOnlyList<KitchenWorkshopMonthTotal> GetMonthTotals(int year, int month);
 }

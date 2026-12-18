@@ -103,6 +103,58 @@ public sealed class KitchenSheetStatusItem
     public bool IsWorkshop { get; init; }
 }
 
+public enum KitchenCheckLevel { Ok, Info, Warning, Error }
+
+/// <summary>یک مورد در فهرست بررسی پیش از ساخت اکسل.</summary>
+public sealed class KitchenCheckItem
+{
+    public KitchenCheckLevel Level { get; init; }
+    public string Text { get; init; } = string.Empty;
+    public string? ActionLabel { get; init; }
+    public string? Action { get; init; }
+    public string Icon => Level switch
+    {
+        KitchenCheckLevel.Ok => "✓",
+        KitchenCheckLevel.Info => "i",
+        KitchenCheckLevel.Warning => "!",
+        _ => "✕"
+    };
+    public bool HasAction => Action is not null;
+
+    public static KitchenCheckItem Ok(string t) => new() { Level = KitchenCheckLevel.Ok, Text = t };
+    public static KitchenCheckItem Info(string t) => new() { Level = KitchenCheckLevel.Info, Text = t };
+    public static KitchenCheckItem Warn(string t, string? label = null, string? action = null)
+        => new() { Level = KitchenCheckLevel.Warning, Text = t, ActionLabel = label, Action = action };
+    public static KitchenCheckItem Error(string t) => new() { Level = KitchenCheckLevel.Error, Text = t };
+}
+
+/// <summary>جمع ماه یک برگه (پیش‌نمایش پیش از ساخت اکسل).</summary>
+public sealed class KitchenTotalsRow
+{
+    public string Sheet { get; init; } = string.Empty;
+    public string Workshops { get; init; } = string.Empty;
+    public string Breakfast { get; init; } = string.Empty;
+    public string Lunch { get; init; } = string.Empty;
+    public string Dinner { get; init; } = string.Empty;
+    public string Soda { get; init; } = string.Empty;
+    public string Doogh { get; init; } = string.Empty;
+    public string Yogurt { get; init; } = string.Empty;
+    public string Pickle { get; init; } = string.Empty;
+    public bool IsTotal { get; init; }
+
+    public static KitchenTotalsRow From(string sheet, string workshops, IEnumerable<KitchenWorkshopMonthTotal> items, bool isTotal = false)
+    {
+        var list = items.ToList();
+        string F(Func<KitchenWorkshopMonthTotal, int> f) => PersianDate.ToPersianDigits(list.Sum(f).ToString("N0"));
+        return new KitchenTotalsRow
+        {
+            Sheet = sheet, Workshops = workshops, IsTotal = isTotal,
+            Breakfast = F(x => x.Breakfast), Lunch = F(x => x.Lunch), Dinner = F(x => x.Dinner),
+            Soda = F(x => x.Soda), Doogh = F(x => x.Doogh), Yogurt = F(x => x.Yogurt), Pickle = F(x => x.Pickle)
+        };
+    }
+}
+
 /// <summary>
 /// بخش «آشپزخانه»: آمار روزانهٔ غذای کارگاه‌ها و چاپ برگهٔ A5، سفارشات ماه، پر کردن اکسل ماهانهٔ مالی،
 /// و تنظیمات (کارگاه‌ها و توضیحات ثابت).
@@ -154,7 +206,9 @@ public partial class KitchenViewModel : PageViewModelBase
     {
         LoadPrinters();
         LoadNotes();
+        LoadExcelTemplatePath();
         await LoadWorkshopsAsync();
+        if (!string.IsNullOrWhiteSpace(ExcelPath) && _analysis is null) await AnalyzeExcelAsync();
         await LoadDayAsync();
         await LoadMonthAsync();
     }
@@ -638,6 +692,7 @@ public partial class KitchenViewModel : PageViewModelBase
                 MonthDays.Add(item);
             }
             UpdateMonthSummary();
+            await UpdateExcelChecksAsync();
         }
         catch (Exception ex)
         {
@@ -690,29 +745,44 @@ public partial class KitchenViewModel : PageViewModelBase
 
     // ================================================================== تب ۳: اکسل ماهانهٔ مالی
 
+    public const string ExcelTemplateKey = "Kitchen.ExcelTemplate";
+
     public ObservableCollection<KitchenSheetStatusItem> ExcelSheets { get; } = new();
     public ObservableCollection<string> SheetNames { get; } = new();
-    public ObservableCollection<string> ExcelWarnings { get; } = new();
+    public ObservableCollection<KitchenCheckItem> ExcelChecks { get; } = new();
+    public ObservableCollection<KitchenTotalsRow> ExcelTotals { get; } = new();
 
     [ObservableProperty] private string? _excelPath;
-    [ObservableProperty] private string _excelInfo = "فایل اکسل ماه (همان فایلی که به مالی می‌دهید) را انتخاب کنید.";
+    [ObservableProperty] private string _excelInfo = "فایل الگوی اکسل ماهانه (همان فایلی که برای مالی پر می‌کنید) را انتخاب کنید.";
     [ObservableProperty] private bool _excelReady;
     [ObservableProperty] private string? _lastExcelOutput;
+    [ObservableProperty] private string _excelMonthTitle = string.Empty;
 
-    public bool HasExcelWarnings => ExcelWarnings.Count > 0;
+    private KitchenExcelAnalysis? _analysis;
+    private string? _firstMissingDay;
 
     [RelayCommand]
     private async Task BrowseExcelAsync()
     {
         var dialog = new OpenFileDialog
         {
-            Title = "انتخاب اکسل ماهانهٔ آمار غذا",
+            Title = "انتخاب الگوی اکسل ماهانهٔ آمار غذا",
             Filter = "فایل Excel (*.xlsx)|*.xlsx",
             CheckFileExists = true
         };
+        if (!string.IsNullOrWhiteSpace(ExcelPath) && Directory.Exists(Path.GetDirectoryName(ExcelPath)))
+            dialog.InitialDirectory = Path.GetDirectoryName(ExcelPath);
         if (dialog.ShowDialog() != true) return;
         ExcelPath = dialog.FileName;
+        try { await _settings.SetAsync(ExcelTemplateKey, ExcelPath); } catch { /* فقط یادآوری مسیر است */ }
         await AnalyzeExcelAsync();
+    }
+
+    private void LoadExcelTemplatePath()
+    {
+        var saved = _settings.Get(ExcelTemplateKey);
+        if (string.IsNullOrWhiteSpace(ExcelPath) && !string.IsNullOrWhiteSpace(saved) && File.Exists(saved))
+            ExcelPath = saved;
     }
 
     [RelayCommand]
@@ -720,57 +790,138 @@ public partial class KitchenViewModel : PageViewModelBase
     {
         ExcelSheets.Clear();
         SheetNames.Clear();
-        ExcelWarnings.Clear();
-        ExcelReady = false;
+        _analysis = null;
         LastExcelOutput = null;
-        if (string.IsNullOrWhiteSpace(ExcelPath)) return;
 
-        var analysis = await Task.Run(() => _excel.Analyze(ExcelPath!));
-        if (analysis.IsFailure)
+        if (!string.IsNullOrWhiteSpace(ExcelPath))
         {
-            ExcelInfo = analysis.Error!;
-            OnPropertyChanged(nameof(HasExcelWarnings));
-            return;
-        }
-
-        var a = analysis.Value;
-        foreach (var s in a.Sheets)
-        {
-            ExcelSheets.Add(new KitchenSheetStatusItem
+            var analysis = await Task.Run(() => _excel.Analyze(ExcelPath!));
+            if (analysis.IsFailure)
             {
-                Name = s.SheetName,
-                IsWorkshop = s.IsWorkshopSheet,
-                Status = s.IsWorkshopSheet
-                    ? Fa($"برگهٔ کارگاه • {s.DateRowCount} روز") + (s.HasExtrasColumns ? " • ستون سفارشات دارد" : "")
-                    : s.Reason
-            });
-            if (s.IsWorkshopSheet) SheetNames.Add(s.SheetName);
+                ExcelInfo = analysis.Error!;
+            }
+            else
+            {
+                _analysis = analysis.Value;
+                foreach (var s in _analysis.Sheets)
+                {
+                    ExcelSheets.Add(new KitchenSheetStatusItem
+                    {
+                        Name = s.SheetName,
+                        IsWorkshop = s.Role != KitchenSheetRole.Other,
+                        Status = s.Role switch
+                        {
+                            KitchenSheetRole.Workshop => Fa($"برگهٔ کارگاه • {s.DayRowCount} ردیف روز") + (s.HasExtrasColumns ? " • سفارشات دارد" : ""),
+                            KitchenSheetRole.Totals => "برگهٔ مجموع • جمع همهٔ کارگاه‌ها نوشته می‌شود (مبلغ‌ها دست نمی‌خورد)",
+                            _ => "دست نمی‌خورد"
+                        }
+                    });
+                    if (s.Role == KitchenSheetRole.Workshop) SheetNames.Add(s.SheetName);
+                }
+                ExcelInfo = Fa($"{SheetNames.Count} برگهٔ کارگاه") +
+                            (_analysis.Sheets.Any(s => s.Role == KitchenSheetRole.Totals) ? " + برگهٔ مجموع" : " (برگهٔ مجموع پیدا نشد)");
+            }
         }
 
-        var monthName = a.Month is >= 1 and <= 12 ? MonthNames[a.Month - 1] : "?";
-        ExcelInfo = Fa($"ماه فایل: {monthName} {a.Year} • {a.Days.Count} روز • {SheetNames.Count} برگهٔ کارگاه");
-
-        // اتصال کارگاه‌ها به برگه‌ها
         var keys = SheetNames.ToDictionary(n => PlaceholderKey.Normalize(n), n => n);
         foreach (var w in Workshops)
+            w.SheetStatus = _analysis is null ? null : keys.ContainsKey(PlaceholderKey.Normalize(w.SheetName)) ? "✓" : "برگه پیدا نشد";
+
+        await UpdateExcelChecksAsync();
+    }
+
+    /// <summary>
+    /// فهرست بررسی پیش از ساخت اکسل: هرچه برای خروجی مالی لازم است، همین‌جا دیده و تأیید می‌شود.
+    /// </summary>
+    private async Task UpdateExcelChecksAsync()
+    {
+        ExcelChecks.Clear();
+        ExcelTotals.Clear();
+        var monthName = MonthNames[MonthNumber - 1];
+        ExcelMonthTitle = Fa($"{monthName} {MonthYear}");
+        var days = await _kitchen.GetMonthAsync(MonthYear, MonthNumber);
+        var daysInMonth = days.Count;
+
+        // ۱) آمار روزانه
+        var missing = days.Where(d => !d.HasData).ToList();
+        _firstMissingDay = missing.FirstOrDefault()?.Day;
+        ExcelChecks.Add(missing.Count == 0
+            ? KitchenCheckItem.Ok(Fa($"آمار همهٔ {daysInMonth} روز {monthName} ثبت شده است."))
+            : KitchenCheckItem.Warn(Fa($"{missing.Count} روز آمار ندارد (ردیفش خالی می‌ماند): ") +
+                                    string.Join("، ", missing.Select(d => Fa(d.Day.Substring(8)))), "رفتن به آمار روزانه", "daily"));
+
+        // ۲) سفارشات
+        var withData = days.Where(d => d.HasData).ToList();
+        var noExtras = withData.Where(d => d.ExtrasMask == 0).ToList();
+        if (withData.Count > 0)
+            ExcelChecks.Add(noExtras.Count == 0
+                ? KitchenCheckItem.Ok("سفارشات (نوشابه، دوغ، ماست، ترشی) برای همهٔ روزها ثبت شده است.")
+                : KitchenCheckItem.Warn(Fa($"سفارشات {noExtras.Count} روز ثبت نشده (اگر آن روز سفارشی نبوده، درست است): ") +
+                                        string.Join("، ", noExtras.Select(d => Fa(d.Day.Substring(8)))), "رفتن به سفارشات ماه", "extras"));
+
+        // ۳) تغییر بعد از چاپ
+        var edited = withData.Where(d => d.EditedAfterPrint).ToList();
+        if (edited.Count > 0)
+            ExcelChecks.Add(KitchenCheckItem.Warn(
+                Fa($"{edited.Count} روز بعد از چاپ تغییر کرده و دوباره چاپ نشده (عدد سامانه با برگهٔ آشپزخانه فرق دارد): ") +
+                string.Join("، ", edited.Select(d => Fa(d.Day.Substring(8))))));
+
+        // ۴) فایل الگو
+        if (_analysis is null)
         {
-            w.SheetStatus = keys.ContainsKey(PlaceholderKey.Normalize(w.SheetName)) ? "✓" : "برگه پیدا نشد";
+            ExcelChecks.Add(KitchenCheckItem.Error("فایل الگوی اکسل انتخاب نشده یا خوانده نشد."));
+        }
+        else
+        {
+            ExcelChecks.Add(_analysis.MinDayRows >= daysInMonth
+                ? KitchenCheckItem.Ok(Fa($"الگو {_analysis.MinDayRows} ردیف روز دارد؛ تاریخ و روز هفتهٔ {daysInMonth} روز {monthName} خودکار نوشته می‌شود.") +
+                                      (_analysis.MinDayRows > daysInMonth ? " ردیف‌های اضافه خالی می‌ماند." : ""))
+                : KitchenCheckItem.Error(Fa($"{monthName} {daysInMonth} روز دارد ولی الگو فقط {_analysis.MinDayRows} ردیف روز دارد. ") +
+                                         "یک ردیف پیش از ردیف «مجموع» در هر برگه اضافه کنید."));
+            if (_analysis.CurrentMonthInFile is { } fm && fm != $"{MonthYear:0000}/{MonthNumber:00}")
+                ExcelChecks.Add(KitchenCheckItem.Info(Fa($"الگو الان تاریخ‌های {fm} را دارد؛ در فایل خروجی با تاریخ‌های {monthName} {MonthYear} جایگزین می‌شود.")));
+            if (!_analysis.Sheets.Any(s => s.Role == KitchenSheetRole.Totals))
+                ExcelChecks.Add(KitchenCheckItem.Warn("برگهٔ «مجموع» در الگو پیدا نشد؛ فقط برگه‌های کارگاه پر می‌شوند."));
         }
 
-        var month = await _kitchen.GetMonthAsync(a.Year, a.Month);
-        var fileDays = a.Days.ToHashSet();
-        var missing = month.Where(d => fileDays.Contains(d.Day) && !d.HasData).Select(d => Fa(d.Day.Substring(5))).ToList();
-        if (missing.Count > 0)
-            ExcelWarnings.Add($"{Fa(missing.Count.ToString())} روز آمار ثبت‌شده ندارد و ردیفش دست نمی‌خورد: {string.Join("، ", missing)}");
-        if (!month.Any(d => fileDays.Contains(d.Day) && d.ExtrasMask != 0))
-            ExcelWarnings.Add("سفارشات این ماه ثبت نشده؛ ستون‌های نوشابه/دوغ/ماست/ترشی دست نمی‌خورد. (از تب «سفارشات ماه» ثبت کنید.)");
-        foreach (var w in Workshops.Where(w => w.IsActive && w.SheetStatus != "✓"))
-            ExcelWarnings.Add($"برگهٔ «{w.SheetName}» برای کارگاه «{w.Name}» در این فایل نیست؛ در جدول پایین، برگهٔ درست را انتخاب کنید.");
-        foreach (var n in SheetNames.Where(n => !Workshops.Any(w => PlaceholderKey.Normalize(w.SheetName) == PlaceholderKey.Normalize(n))))
-            ExcelWarnings.Add($"به برگهٔ «{n}» هیچ کارگاهی وصل نیست؛ این برگه دست نمی‌خورد.");
+        // ۵) جمع ماه به تفکیک برگه (برای مقایسه با برگه‌های چاپی پیش از ساخت)
+        var totals = await Task.Run(() => _excel.GetMonthTotals(MonthYear, MonthNumber));
+        var sheetSet = SheetNames.ToDictionary(n => PlaceholderKey.Normalize(n), n => n);
+        var unmapped = new List<string>();
+        foreach (var g in totals.GroupBy(t => PlaceholderKey.Normalize(t.SheetName)))
+        {
+            var name = sheetSet.TryGetValue(g.Key, out var sn) ? sn : g.First().SheetName + " (در الگو نیست)";
+            if (_analysis is not null && !sheetSet.ContainsKey(g.Key) && g.Sum(x => x.Breakfast + x.Lunch + x.Dinner) > 0)
+                unmapped.AddRange(g.Select(x => x.WorkshopName));
+            ExcelTotals.Add(KitchenTotalsRow.From(name, string.Join("، ", g.Select(x => x.WorkshopName)), g));
+        }
+        if (totals.Count > 0)
+            ExcelTotals.Add(KitchenTotalsRow.From("مجموع", "همهٔ کارگاه‌ها", totals, isTotal: true));
 
-        OnPropertyChanged(nameof(HasExcelWarnings));
-        ExcelReady = true;
+        if (unmapped.Count > 0)
+            ExcelChecks.Add(KitchenCheckItem.Warn("برگهٔ این کارگاه‌ها در الگو نیست (فقط در «مجموع» حساب می‌شوند): " +
+                                                  string.Join("، ", unmapped) + ". در جدول کنار، برگهٔ درست را انتخاب کنید."));
+
+        ExcelReady = _analysis is not null && !ExcelChecks.Any(c => c.Level == KitchenCheckLevel.Error) && withData.Count > 0;
+        if (_analysis is not null && withData.Count == 0)
+            ExcelChecks.Add(KitchenCheckItem.Error($"برای {monthName} هیچ آماری ثبت نشده است."));
+    }
+
+    [RelayCommand]
+    private async Task CheckActionAsync(string? action)
+    {
+        switch (action)
+        {
+            case "daily" when _firstMissingDay is not null:
+                SelectedTab = 0;
+                if (!await ConfirmLeaveAsync()) return;
+                SetDayText(_firstMissingDay);
+                await LoadDayAsync();
+                break;
+            case "extras":
+                SelectedTab = 1;
+                break;
+        }
     }
 
     [RelayCommand]
@@ -786,22 +937,28 @@ public partial class KitchenViewModel : PageViewModelBase
     [RelayCommand]
     private async Task FillExcelAsync()
     {
+        await UpdateExcelChecksAsync();
         if (!ExcelReady || string.IsNullOrWhiteSpace(ExcelPath)) return;
 
-        var folder = Path.GetDirectoryName(ExcelPath)!;
+        var warnings = ExcelChecks.Where(c => c.Level == KitchenCheckLevel.Warning).Select(c => "• " + c.Text).ToList();
+        if (warnings.Count > 0 &&
+            !Ask("پیش از ساخت اکسل این موارد را ببینید:\n\n" + string.Join("\n", warnings) + "\n\nبا همین وضعیت ساخته شود؟", "اکسل ماهانه"))
+            return;
+
+        var monthName = MonthNames[MonthNumber - 1];
         var dialog = new SaveFileDialog
         {
-            Title = "ذخیرهٔ اکسل پرشده",
+            Title = "ذخیرهٔ اکسل ماهانه",
             Filter = "فایل Excel (*.xlsx)|*.xlsx",
-            InitialDirectory = folder,
-            FileName = Path.GetFileNameWithoutExtension(ExcelPath) + " - پرشده.xlsx"
+            InitialDirectory = Path.GetDirectoryName(ExcelPath)!,
+            FileName = $"آمار غذا {monthName} {MonthYear}.xlsx"
         };
         if (dialog.ShowDialog() != true) return;
 
         try
         {
             IsBusy = true;
-            var result = await _excel.FillAsync(ExcelPath!, dialog.FileName);
+            var result = await _excel.FillAsync(ExcelPath!, dialog.FileName, MonthYear, MonthNumber);
             if (result.IsFailure)
             {
                 Warn(result.Error!);
@@ -810,9 +967,11 @@ public partial class KitchenViewModel : PageViewModelBase
 
             var r = result.Value;
             LastExcelOutput = r.OutputPath;
-            var msg = Fa($"اکسل پرشده ساخته شد:\n{r.OutputPath}\n\n{r.SheetsFilled} برگهٔ کارگاه پر شد ({r.CellsWritten} خانه).") +
-                      "\nستون‌های مبلغ و جمع و برگهٔ «مجموع» دست نخورده‌اند و با باز کردن فایل در Excel دوباره حساب می‌شوند." +
-                      "\nفایل اصلی شما تغییری نکرده است.";
+            var msg = $"اکسل {monthName} {Fa(MonthYear.ToString())} ساخته شد:\n{r.OutputPath}\n\n" +
+                      "• تاریخ و روز هفتهٔ همهٔ روزها نوشته شد.\n" +
+                      "• تعداد وعده‌ها و سفارشات در برگهٔ هر کارگاه و جمع همه در برگهٔ «مجموع» نوشته شد.\n" +
+                      "• مبلغ‌ها، قیمت‌ها و فرمول‌ها دست نخورده‌اند و با باز کردن فایل در Excel دوباره حساب می‌شوند.\n" +
+                      "• فایل الگوی شما تغییری نکرده است.";
             if (r.Warnings.Count > 0) msg += "\n\nتوجه:\n• " + string.Join("\n• ", r.Warnings);
             Info(msg, "اکسل ماهانه");
         }

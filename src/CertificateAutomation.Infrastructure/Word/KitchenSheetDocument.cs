@@ -24,6 +24,12 @@ internal static class KitchenSheetDocument
     private const int MealWidth = 1540;
     private static int TableWidth => NameWidth + 3 * MealWidth;
 
+    /// <summary>
+    /// راست‌چین در Word: در پاراگراف راست‌به‌چپ (w:bidi)، Word مقدار w:jc را نسبت به جهت پاراگراف می‌خواند؛
+    /// یعنی «left» = شروع سطر = سمت راست صفحه. اگر «right» بنویسیم، متن فارسی چپ‌چین دیده می‌شود.
+    /// </summary>
+    private static readonly JustificationValues VisualRight = JustificationValues.Left;
+
     public static void Build(string path, KitchenDaySheet sheet, KitchenNotes notes, bool isReprintAfterEdit)
     {
         var tmp = path + ".tmp";
@@ -84,7 +90,7 @@ internal static class KitchenSheetDocument
         // ردیف ۱: روز هفته | تاریخ
         table.Append(Row(400,
             Cell(sheet.WeekDay, NameWidth, bold: true, size: 22),
-            Cell(Fa(sheet.Day), 3 * MealWidth, bold: true, size: 24, span: 3)));
+            Cell(Fa(sheet.Day), 3 * MealWidth, bold: true, size: 24, span: 3, ltr: true)));
 
         // ردیف ۲: عنوان ستون‌ها (خانهٔ اول با خط مورب، مثل برگهٔ فعلی)
         var corner = Cell(string.Empty, NameWidth, diagonal: true);
@@ -96,7 +102,7 @@ internal static class KitchenSheetDocument
         foreach (var r in sheet.Rows)
         {
             table.Append(Row(470,
-                Cell(r.WorkshopName, NameWidth, bold: true, align: JustificationValues.Right),
+                Cell(r.WorkshopName, NameWidth, bold: true, align: VisualRight),
                 Cell(Num(r.Breakfast), MealWidth, bold: true),
                 Cell(Num(r.Lunch), MealWidth, bold: true),
                 Cell(Num(r.Dinner), MealWidth, bold: true)));
@@ -105,7 +111,7 @@ internal static class KitchenSheetDocument
         // توضیحات روز (جای کافی برای نوشتن دستی هم دارد)
         table.Append(Row(820,
             Cell("توضیحات :  " + (sheet.Note ?? string.Empty), TableWidth, bold: true, size: 20,
-                span: 4, align: JustificationValues.Right, vAlign: TableVerticalAlignmentValues.Top)));
+                span: 4, align: VisualRight, vAlign: TableVerticalAlignmentValues.Top)));
 
         // جمع
         table.Append(Row(400,
@@ -120,7 +126,7 @@ internal static class KitchenSheetDocument
             var text = notes.Lines.ElementAtOrDefault(i) ?? string.Empty;
             table.Append(Row(420,
                 Cell($"توضیحات{Fa((i + 1).ToString())} :  {text}", TableWidth, bold: true, size: 19,
-                    span: 4, align: JustificationValues.Right)));
+                    span: 4, align: VisualRight)));
         }
 
         return table;
@@ -140,7 +146,7 @@ internal static class KitchenSheetDocument
 
     private static TableCell Cell(string text, int width, bool bold = false, int size = 22, int span = 1,
         JustificationValues? align = null, TableVerticalAlignmentValues? vAlign = null, bool shade = false,
-        bool diagonal = false)
+        bool diagonal = false, bool ltr = false)
     {
         // ترتیب عناصر طبق استاندارد Word: tcW، gridSpan، tcBorders، shd، vAlign
         var props = new TableCellProperties(new TableCellWidth { Width = width.ToString(), Type = TableWidthUnitValues.Dxa });
@@ -150,16 +156,22 @@ internal static class KitchenSheetDocument
         if (shade) props.Append(new Shading { Val = ShadingPatternValues.Clear, Fill = "EDEDED", Color = "auto" });
         props.Append(new TableCellVerticalAlignment { Val = vAlign ?? TableVerticalAlignmentValues.Center });
 
-        return new TableCell(props, Para(text, size, bold, align ?? JustificationValues.Center));
+        return new TableCell(props, Para(text, size, bold, align ?? JustificationValues.Center, ltr: ltr));
     }
 
-    private static Paragraph Para(string text, int size, bool bold, JustificationValues? align = null, int spacingAfter = 0)
+    /// <param name="ltr">
+    /// برای تاریخ: متن چپ‌به‌راست نوشته می‌شود تا Word ترتیب «سال/ماه/روز» را برعکس نکند
+    /// (در Run راست‌به‌چپ، Word تاریخ را ۲۲/۰۸/۱۴۰۵ نشان می‌دهد).
+    /// </param>
+    private static Paragraph Para(string text, int size, bool bold, JustificationValues? align = null, int spacingAfter = 0,
+        bool ltr = false)
     {
         var runProps = new RunProperties(
             new RunFonts { Ascii = Font, HighAnsi = Font, ComplexScript = Font, EastAsia = Font },
             new FontSize { Val = size.ToString() },
-            new FontSizeComplexScript { Val = size.ToString() },
-            new RightToLeftText());
+            new FontSizeComplexScript { Val = size.ToString() });
+        if (!ltr) runProps.Append(new RightToLeftText());
+        else text = "\u200E" + text + "\u200E";
         if (bold)
         {
             runProps.InsertAt(new Bold(), 1);

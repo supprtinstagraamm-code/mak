@@ -114,7 +114,6 @@ public partial class App : System.Windows.Application
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<StatisticsViewModel>();
         services.AddSingleton<RemindersViewModel>();
-        services.AddSingleton<AdvancedSearchViewModel>();
         services.AddSingleton<ActivityLogViewModel>();
         services.AddSingleton<OnboardingViewModel>();
         services.AddSingleton<KitchenViewModel>();

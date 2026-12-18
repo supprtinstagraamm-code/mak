@@ -25,7 +25,6 @@ public partial class ShellViewModel : ObservableObject
     private readonly StatisticsViewModel _statistics;
     private readonly RemindersViewModel _reminders;
     private readonly IReminderService _reminderService;
-    private readonly AdvancedSearchViewModel _advancedSearch;
     private readonly OnboardingViewModel _onboarding;
     private readonly KitchenViewModel _kitchen;
     private readonly ISharedDataService _sharing;
@@ -43,7 +42,6 @@ public partial class ShellViewModel : ObservableObject
         StatisticsViewModel statistics,
         RemindersViewModel reminders,
         IReminderService reminderService,
-        AdvancedSearchViewModel advancedSearch,
         OnboardingViewModel onboarding,
         KitchenViewModel kitchen,
         ISharedDataService sharing)
@@ -61,7 +59,6 @@ public partial class ShellViewModel : ObservableObject
         _statistics = statistics;
         _reminders = reminders;
         _reminderService = reminderService;
-        _advancedSearch = advancedSearch;
         _onboarding = onboarding;
         _kitchen = kitchen;
 
@@ -291,7 +288,6 @@ public partial class ShellViewModel : ObservableObject
             "templates" => _templates,
             "statistics" => _statistics,
             "reminders" => _reminders,
-            "advancedsearch" => _advancedSearch,
             "onboarding" => _onboarding,
             "kitchen" => _kitchen,
             "settings" => _settingsPage,

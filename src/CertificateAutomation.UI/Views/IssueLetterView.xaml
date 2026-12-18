@@ -191,6 +191,17 @@
                         </StackPanel>
                     </Grid>
                 </Border>
+                <!-- جستجوی سریع نوع نامه (عنوان قالب یا دسته) -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,10">
+                    <Grid>
+                        <TextBox x:Name="TemplateSearchBox" Style="{StaticResource AppTextBox}"
+                                 Text="{Binding TemplateSearch, UpdateSourceTrigger=PropertyChanged, Delay=50}" />
+                        <TextBlock Text="جستجوی نوع نامه: بخشی از عنوان قالب یا دسته را بنویسید…" IsHitTestVisible="False"
+                                   Foreground="{DynamicResource TextSecondary}" Opacity="0.7" Margin="12,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Visibility="{Binding Text, ElementName=TemplateSearchBox, Converter={x:Static conv:EmptyToVisibilityConverter.Instance}}" />
+                    </Grid>
+                </Border>
                 <Border Style="{StaticResource Card}" Padding="4">
                     <Grid>
                         <DataGrid ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
@@ -204,7 +215,7 @@
                                 <DataGridTextColumn Header="دسته" Width="*" Binding="{Binding Category}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBlock Text="در این دسته قالبی نیست."
+                        <TextBlock Text="قالبی با این جستجو یا در این دسته پیدا نشد."
                                    Style="{StaticResource TextSubtitle}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    Visibility="{Binding Templates.Count, Converter={x:Static conv:ZeroToVisibilityConverter.Instance}}" />

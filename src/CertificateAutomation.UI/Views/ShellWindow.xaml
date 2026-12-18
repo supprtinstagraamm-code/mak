@@ -119,16 +119,6 @@
                 </views:RemindersView.Triggers>
             </views:RemindersView>
         </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:AdvancedSearchViewModel}">
-            <views:AdvancedSearchView>
-                <views:AdvancedSearchView.RenderTransform><TranslateTransform /></views:AdvancedSearchView.RenderTransform>
-                <views:AdvancedSearchView.Triggers>
-                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                        <BeginStoryboard Storyboard="{StaticResource PageEnter}" />
-                    </EventTrigger>
-                </views:AdvancedSearchView.Triggers>
-            </views:AdvancedSearchView>
-        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
             <views:SettingsView>
                 <views:SettingsView.RenderTransform><TranslateTransform /></views:SettingsView.RenderTransform>
@@ -384,15 +374,6 @@
                             <Path Data="{StaticResource IconStats}" Width="19" Height="19" Stretch="Uniform"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                             <TextBlock Text="آمار و نمودارها" Margin="12,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-
-                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav"
-                                 Command="{Binding NavigateCommand}" CommandParameter="advancedsearch">
-                        <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconSearch}" Width="19" Height="19" Stretch="Uniform"
-                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                            <TextBlock Text="جستجوی پیشرفته" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
