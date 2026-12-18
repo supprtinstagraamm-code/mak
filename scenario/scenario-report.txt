@@ -7,8 +7,8 @@
     [StationC] mode=Standalone station=- db=C:\qa-work\StationC\Data\certdb.sqlite
     [StationC] PASS  افزودن فایل‌های آزمون
     [StationC] PASS  ساخت پذیرش آزمون:
-    [StationC] tricky body: شماره: 1405/00002 پایانتاریخ: 1405/09/25نام: مریمفامیل: احمدیش۲: 1405/00002 ت۲: 1405/09/25 ت۳: 1405/09/25 ت۴: 1405/09/25
-    [StationC] tricky header: سربرگ 1405/09/25
+    [StationC] tricky body: شماره: 1405/00002 پایانتاریخ: 1405/09/27نام: مریمفامیل: احمدیش۲: 1405/00002 ت۲: 1405/09/27 ت۳: 1405/09/27 ت۴: 1405/09/27
+    [StationC] tricky header: سربرگ 1405/09/27
     [StationC] PASS  شمارهٔ نامه در فیلد چند تکه‌ای نوشته شد (1405/00002)
     [StationC] PASS  تاریخ داخل پیوند (Hyperlink) پر شد
     [StationC] PASS  فیلد داخل کنترل محتوا (Content Control) پر شد
@@ -18,13 +18,39 @@
     [StationC] PASS  هیچ {{...}} پرنشده‌ای نماند
     [StationC] PASS  قالب‌بندی متن کنار فیلد (پررنگ) دست نخورد
     [StationC] PASS  فایل «بدون پر کردن» که {{تاریخ}} دارد هم پر شد (بی‌شماره)
+    [StationC] mode=Standalone station=- db=C:\qa-work\StationC\Data\certdb.sqlite
+    [StationC] PASS  ۸ کارگاه پیش‌فرض ساخته شد (8)
+    [StationC] PASS  ذخیرهٔ اتصال کارگاه‌ها به برگه‌ها
+    [StationC] PASS  ثبت آمار 1404/10/01
+    [StationC] PASS  ثبت آمار 1404/10/02
+    [StationC] PASS  ثبت آمار 1404/10/03
+    [StationC] PASS  روز اول «چاپ شده» ثبت شد
+    [StationC] PASS  تغییر بعد از چاپ در سابقه ثبت شد (10/20/30 ← 99/20/30)
+    [StationC] PASS  ساخت برگهٔ A5: C:\qa-work\StationC\Output\آشپزخانه\1404-10\آمار غذا 1404-10-01.docx
+    [StationC]     docx: The element has unexpected child element 'http://schemas.openxmlformats.org/wordprocessingml/2006/main:start'. @ /w:document[1]/w:body[1]/w:tbl[1]/w:tblPr[1]/w:tblCellMar[1]
+    [StationC]     docx: The element has unexpected child element 'http://schemas.openxmlformats.org/wordprocessingml/2006/main:left'. @ /w:document[1]/w:body[1]/w:tbl[1]/w:tblPr[1]/w:tblBorders[1]
+    [StationC] FAIL  ساختار فایل Word برگه معتبر است (2 خطا)
+    [StationC] PASS  برگه: عنوان اصلاحیه، تاریخ، عدد اصلاح‌شده و توضیحات روز
+    [StationC] PASS  پس از چاپ دوباره، علامت «تغییر بعد از چاپ» برداشته شد
+    [StationC] PASS  ذخیرهٔ سفارشات
+    [StationC] PASS  فهرست ماه: ۳۰ روز، ۳ روز با آمار (3)
+    [StationC] PASS  بررسی اکسل: ۶ برگهٔ کارگاه، «مجموع» برگهٔ جمع شناخته شد، ماه دی ۱۴۰۴
+    [StationC] PASS  ساخت اکسل پرشده: 6 برگه، 126 خانه
+    [StationC]     هشدار: 27 روز در برنامه آمار ثبت‌شده ندارد و ردیفش دست نخورد: ۱۰/۰۴، ۱۰/۰۵، ۱۰/۰۶، ۱۰/۰۷، ۱۰/۰۸، ۱۰/۰۹، ۱۰/۱۰، ۱۰/۱۱، ۱۰/۱۲، ۱۰/۱۳، ۱۰/۱۴، ۱۰/۱۵، ۱۰/۱۶، ۱۰/۱۷، ۱۰/۱۸، ۱۰/۱۹، ۱۰/۲۰، ۱۰/۲۱، ۱۰/۲۲، ۱۰/۲۳، ۱۰/۲۴، ۱۰/۲۵، ۱۰/۲۶، ۱۰/۲۷، ۱۰/۲۸، ۱۰/۲۹، ۱۰/۳۰
+    [StationC] PASS  هیچ خانهٔ دیگری (مبلغ، جمع، برگهٔ مجموع، روزهای بی‌آمار، قالب) تغییر نکرد (0 تغییر ناخواسته)
+    [StationC] PASS  عددهای صبحانه/ناهار/شام و سفارشات درست نوشته شد، قالب خانه‌ها حفظ شد (126 خانه، 0 اشتباه)
+    [StationC] PASS  سینکرولیفت + پردیس۲ در برگهٔ سینکرولیفت جمع شدند
+    [StationC] PASS  ساختار فایل اکسل خروجی معتبر است (0 خطا؛ فایل اصلی 0)
+    [StationC] PASS  Excel هنگام باز کردن همه‌چیز را دوباره حساب می‌کند
+    [StationC] PASS  فایل اصلی تغییری نکرد
+FAIL  child 'kitchen D:\a\mak\mak\out\kitchen' exit code 2
 PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کار می‌کند
 == 1) سیستم الف مستقل: داده‌های اولیه + آزمون باگ شمارهٔ پیش‌نمایش
     [StationA] mode=Standalone station=- db=C:\qa-work\StationA\Data\certdb.sqlite
     [StationA] PASS  پیش‌نمایش شمارهٔ بعدی را نشان می‌دهد: 1405/00001
     [StationA] PASS  فیلد شمارهٔ نامه سیستمی (غیرقابل ویرایش) است
     [StationA] PASS  صدور نامهٔ قالب‌دار: 1405/00001
-    [StationA] PASS  شمارهٔ واقعی داخل خود نامه نوشته شده (نه متن پیش‌نمایش): گواهی — شمارهٔ نامه: 1405/00001 — مریم اکبری — تاریخ: 1405/09/25
+    [StationA] PASS  شمارهٔ واقعی داخل خود نامه نوشته شده (نه متن پیش‌نمایش): گواهی — شمارهٔ نامه: 1405/00001 — مریم اکبری — تاریخ: 1405/09/27
     [StationA] PASS  ثبت دستی شماره در حالت مستقل: 1405/00002
 == 2) اتصال الف (اولین سیستم، انتقال داده) و ب (پیوستن)
     [StationA] mode=Standalone station=- db=C:\qa-work\StationA\Data\certdb.sqlite
@@ -33,16 +59,16 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     [StationB] mode=Standalone station=- db=C:\qa-work\StationB\Data\certdb.sqlite
     [StationB] PASS  اتصال به پوشهٔ مشترک: این سیستم به داده‌های موجود در پوشهٔ مشترک وصل شد. داده‌های قبلی همین سیستم دست‌نخورده روی خودش باقی می‌ماند (با «قطع اتصال» دوباره قابل استفاده است).  شمارهٔ این سیستم: 002
 == 3) صدور هم‌زمان روی دو سیستم متصل
-    [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
-    [StationB] PASS  ثبت شماره: 1405/00004
-    [StationB] PASS  ثبت شماره: 1405/00007
-    [StationB] PASS  ثبت شماره: 1405/00008
-    [StationB] PASS  ثبت شماره: 1405/00009
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
-    [StationA] PASS  ثبت شماره: 1405/00003
-    [StationA] PASS  ثبت شماره: 1405/00005
+    [StationA] PASS  ثبت شماره: 1405/00004
     [StationA] PASS  ثبت شماره: 1405/00006
-    [StationA] PASS  ثبت شماره: 1405/00010
+    [StationA] PASS  ثبت شماره: 1405/00007
+    [StationA] PASS  ثبت شماره: 1405/00008
+    [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
+    [StationB] PASS  ثبت شماره: 1405/00003
+    [StationB] PASS  ثبت شماره: 1405/00005
+    [StationB] PASS  ثبت شماره: 1405/00009
+    [StationB] PASS  ثبت شماره: 1405/00010
 == 4) الف: افزودن فایل پذیرش (متصل) و ورود دستی به حالت قطع شبکه، سپس قطع واقعی
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
     [StationA] PASS  افزودن فایل پذیرش پرشدنی
@@ -57,7 +83,7 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     [StationA] PASS  ثبت شماره در قطع شبکه: 001-1405/00002
     [StationA] PASS  ثبت شماره در قطع شبکه: 001-1405/00003
     [StationA] PASS  صدور نامهٔ قالب‌دار در قطع شبکه: 001-1405/00004
-    [StationA] PASS  شمارهٔ با پیش‌شماره داخل نامه نوشته شده: گواهی — شمارهٔ نامه: 001-1405/00004 — مریم اکبری — تاریخ: 1405/09/25
+    [StationA] PASS  شمارهٔ با پیش‌شماره داخل نامه نوشته شده: گواهی — شمارهٔ نامه: 001-1405/00004 — مریم اکبری — تاریخ: 1405/09/27
     [StationA] print job recorded offline
     [StationA] PASS  پذیرش در قطع شبکه، فایل دارای شماره شمارهٔ اضطراری گرفت: 001-1405/00005 |
     [StationA] PASS  تغییر تنظیمات در قطع شبکه با پیام روشن رد شد
@@ -105,7 +131,11 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
     [StationA] PASS  با قطع پوشهٔ مشترک، برنامه خودکار در حالت قطع شبکه باز شد
     [StationA] PASS  صدور در قطع خودکار: 001-1405/00008
+    [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
+    [StationA] PASS  ثبت آمار غذای 1404/10/05 (Offline): ok
     junction created: C:\qa-work\linkA (exit 0)
+    [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
+    [StationB] PASS  ثبت آمار غذای 1404/10/06 (SharedOnline): ok
     [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
     [StationB] PASS  ثبت شماره: 1405/00017
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
@@ -122,6 +152,7 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     [StationA] PASS  پس از همگام‌سازی به حالت متصل برگشت
     [StationA] PASS  اولین شمارهٔ پس از اتصال، شمارهٔ عادی است: 1405/00018
 PASS  چاپ ثبت‌شده روی کپی محلیِ تازه‌نشده به نامهٔ درست رسید (001-1405/00008: 1؛ نامهٔ دیگر: 0)
+PASS  آمار غذای ثبت‌شده در قطع شبکه منتقل شد و آمار سیستم دیگر هم ماند (88 و 176)
 == 11) بررسی نهایی دیتابیس مشترک
     letter #1: 1405/00001  serial=1 offline=-  [گواهی آزمایشی]
     letter #2: 1405/00002  serial=2 offline=-  [ثبت دستی شماره]
@@ -159,7 +190,7 @@ PASS  پنج دستهٔ همگام‌سازی ثبت شده (واقعی: 5)
 PASS  شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده (9)
 PASS  دو سیستم با شمارهٔ ۱ و ۲ ثبت شده‌اند
 PASS  سابقهٔ پذیرش حالت قطع شبکه منتقل شده (1)
-PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261216-121139_سارا رضایی
+PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261218-092553_سارا رضایی
 PASS  فایل پذیرش دارای {{شماره_نامه}} شمارهٔ رسمی گرفته و در سوابق نامه‌ها ثبت شده
 PASS  شمارهٔ رسمی داخل خود فایل پذیرش نوشته شده (001-1405/00005)
 PASS  نامهٔ قالب‌دار حالت قطع شبکه منتقل شده
@@ -168,4 +199,4 @@ PASS  سابقهٔ چاپ حالت قطع شبکه به نامهٔ درست وص
 PASS  گزارش فعالیت‌های حالت قطع شبکه منتقل شده (9)
 PASS  سلامت فایل دیتابیس مشترک (integrity_check)
 PASS  حالت ژورنال دیتابیس مشترک برای شبکه مناسب است (delete)
-RESULT: ALL PASSED
+RESULT: 1 FAILED
