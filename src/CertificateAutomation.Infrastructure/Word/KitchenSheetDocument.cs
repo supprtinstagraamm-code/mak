@@ -95,7 +95,7 @@ internal static class KitchenSheetDocument
 
         foreach (var r in sheet.Rows)
         {
-            table.Append(Row(400,
+            table.Append(Row(470,
                 Cell(r.WorkshopName, NameWidth, bold: true, align: JustificationValues.Right),
                 Cell(Num(r.Breakfast), MealWidth, bold: true),
                 Cell(Num(r.Lunch), MealWidth, bold: true),
@@ -109,7 +109,7 @@ internal static class KitchenSheetDocument
 
         // جمع
         table.Append(Row(400,
-            Cell("جمع", NameWidth, bold: true, shade: true),
+            Cell("جمع", NameWidth, bold: true, shade: true, size: 24),
             Cell(Num(sheet.TotalBreakfast), MealWidth, bold: true, shade: true),
             Cell(Num(sheet.TotalLunch), MealWidth, bold: true, shade: true),
             Cell(Num(sheet.TotalDinner), MealWidth, bold: true, shade: true)));
@@ -118,7 +118,7 @@ internal static class KitchenSheetDocument
         for (var i = 0; i < 4; i++)
         {
             var text = notes.Lines.ElementAtOrDefault(i) ?? string.Empty;
-            table.Append(Row(380,
+            table.Append(Row(420,
                 Cell($"توضیحات{Fa((i + 1).ToString())} :  {text}", TableWidth, bold: true, size: 19,
                     span: 4, align: JustificationValues.Right)));
         }
