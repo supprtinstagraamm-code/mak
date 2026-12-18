@@ -27,9 +27,7 @@
     [StationC] PASS  روز اول «چاپ شده» ثبت شد
     [StationC] PASS  تغییر بعد از چاپ در سابقه ثبت شد (10/20/30 ← 99/20/30)
     [StationC] PASS  ساخت برگهٔ A5: C:\qa-work\StationC\Output\آشپزخانه\1404-10\آمار غذا 1404-10-01.docx
-    [StationC]     docx: The element has unexpected child element 'http://schemas.openxmlformats.org/wordprocessingml/2006/main:start'. @ /w:document[1]/w:body[1]/w:tbl[1]/w:tblPr[1]/w:tblCellMar[1]
-    [StationC]     docx: The element has unexpected child element 'http://schemas.openxmlformats.org/wordprocessingml/2006/main:left'. @ /w:document[1]/w:body[1]/w:tbl[1]/w:tblPr[1]/w:tblBorders[1]
-    [StationC] FAIL  ساختار فایل Word برگه معتبر است (2 خطا)
+    [StationC] PASS  ساختار فایل Word برگه معتبر است (0 خطا)
     [StationC] PASS  برگه: عنوان اصلاحیه، تاریخ، عدد اصلاح‌شده و توضیحات روز
     [StationC] PASS  پس از چاپ دوباره، علامت «تغییر بعد از چاپ» برداشته شد
     [StationC] PASS  ذخیرهٔ سفارشات
@@ -43,7 +41,6 @@
     [StationC] PASS  ساختار فایل اکسل خروجی معتبر است (0 خطا؛ فایل اصلی 0)
     [StationC] PASS  Excel هنگام باز کردن همه‌چیز را دوباره حساب می‌کند
     [StationC] PASS  فایل اصلی تغییری نکرد
-FAIL  child 'kitchen D:\a\mak\mak\out\kitchen' exit code 2
 PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کار می‌کند
 == 1) سیستم الف مستقل: داده‌های اولیه + آزمون باگ شمارهٔ پیش‌نمایش
     [StationA] mode=Standalone station=- db=C:\qa-work\StationA\Data\certdb.sqlite
@@ -59,16 +56,16 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     [StationB] mode=Standalone station=- db=C:\qa-work\StationB\Data\certdb.sqlite
     [StationB] PASS  اتصال به پوشهٔ مشترک: این سیستم به داده‌های موجود در پوشهٔ مشترک وصل شد. داده‌های قبلی همین سیستم دست‌نخورده روی خودش باقی می‌ماند (با «قطع اتصال» دوباره قابل استفاده است).  شمارهٔ این سیستم: 002
 == 3) صدور هم‌زمان روی دو سیستم متصل
-    [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
-    [StationA] PASS  ثبت شماره: 1405/00004
-    [StationA] PASS  ثبت شماره: 1405/00006
-    [StationA] PASS  ثبت شماره: 1405/00007
-    [StationA] PASS  ثبت شماره: 1405/00008
     [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
-    [StationB] PASS  ثبت شماره: 1405/00003
-    [StationB] PASS  ثبت شماره: 1405/00005
+    [StationB] PASS  ثبت شماره: 1405/00004
+    [StationB] PASS  ثبت شماره: 1405/00007
+    [StationB] PASS  ثبت شماره: 1405/00008
     [StationB] PASS  ثبت شماره: 1405/00009
-    [StationB] PASS  ثبت شماره: 1405/00010
+    [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
+    [StationA] PASS  ثبت شماره: 1405/00003
+    [StationA] PASS  ثبت شماره: 1405/00005
+    [StationA] PASS  ثبت شماره: 1405/00006
+    [StationA] PASS  ثبت شماره: 1405/00010
 == 4) الف: افزودن فایل پذیرش (متصل) و ورود دستی به حالت قطع شبکه، سپس قطع واقعی
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
     [StationA] PASS  افزودن فایل پذیرش پرشدنی
@@ -190,7 +187,7 @@ PASS  پنج دستهٔ همگام‌سازی ثبت شده (واقعی: 5)
 PASS  شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده (9)
 PASS  دو سیستم با شمارهٔ ۱ و ۲ ثبت شده‌اند
 PASS  سابقهٔ پذیرش حالت قطع شبکه منتقل شده (1)
-PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261218-092553_سارا رضایی
+PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261218-092846_سارا رضایی
 PASS  فایل پذیرش دارای {{شماره_نامه}} شمارهٔ رسمی گرفته و در سوابق نامه‌ها ثبت شده
 PASS  شمارهٔ رسمی داخل خود فایل پذیرش نوشته شده (001-1405/00005)
 PASS  نامهٔ قالب‌دار حالت قطع شبکه منتقل شده
@@ -199,4 +196,4 @@ PASS  سابقهٔ چاپ حالت قطع شبکه به نامهٔ درست وص
 PASS  گزارش فعالیت‌های حالت قطع شبکه منتقل شده (9)
 PASS  سلامت فایل دیتابیس مشترک (integrity_check)
 PASS  حالت ژورنال دیتابیس مشترک برای شبکه مناسب است (delete)
-RESULT: 1 FAILED
+RESULT: ALL PASSED
