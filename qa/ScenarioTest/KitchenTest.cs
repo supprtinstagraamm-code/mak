@@ -220,6 +220,59 @@ static class KitchenTest
                 "Excel هنگام باز کردن همه‌چیز را دوباره حساب می‌کند");
         }
 
+        // ---- فایل مرجع واقعی (نسخهٔ بی‌نام: قیمت‌ها حذف شده) با همهٔ جزئیاتش (فرمول‌های مشترک، calcChain، قالب‌ها)
+        var refSrc = Path.Combine(AppContext.BaseDirectory, "fixtures", "reference-anon.xlsx");
+        if (File.Exists(refSrc))
+        {
+            var refCopy = Path.Combine(outDir, "reference-template.xlsx");
+            File.Copy(refSrc, refCopy, true);
+            var refOut = Path.Combine(outDir, "reference-filled-1404-10.xlsx");
+            var ra = exporter.Analyze(refCopy);
+            Ok(ra.IsSuccess && ra.Value.Sheets.Count(x => x.Role == KitchenSheetRole.Workshop) == 6 &&
+               ra.Value.Sheets.Count(x => x.Role == KitchenSheetRole.Totals) == 1 && ra.Value.MinDayRows == 30,
+                "فایل مرجع: ۶ برگهٔ کارگاه + مجموع، ۳۰ ردیف روز");
+            var rf = await exporter.FillAsync(refCopy, refOut, 1404, 10);
+            Ok(rf.IsSuccess, "فایل مرجع پر شد: " + (rf.IsSuccess ? $"{rf.Value.CellsWritten} خانه" : rf.Error));
+            if (rf.IsSuccess)
+            {
+                var rb = Snapshot(refCopy);
+                var rAfter = Snapshot(refOut);
+                bool Allowed(string key)
+                {
+                    var sheet = key[..key.IndexOf('!')];
+                    var cell = key[(key.IndexOf('!') + 1)..];
+                    if (cell.StartsWith("#")) return false;
+                    var col = new string(cell.TakeWhile(char.IsLetter).ToArray());
+                    var row = int.Parse(new string(cell.SkipWhile(char.IsLetter).ToArray()));
+                    if (row < 3 || row > 32) return false;
+                    if (sheet == "مجموع") return "ABCDEFGHI".Contains(col) && col.Length == 1;
+                    if (sheet == "اطلاعات") return false;
+                    return col.Length == 1 && "BCDEFGHIJ".Contains(col);
+                }
+                var bad = rb.Keys.Union(rAfter.Keys)
+                    .Where(k => (rb.TryGetValue(k, out var x0) ? x0 : null) != (rAfter.TryGetValue(k, out var y0) ? y0 : null) && !Allowed(k))
+                    .ToList();
+                foreach (var u in bad.Take(8)) Console.WriteLine($"    مرجع، تغییر ناخواسته: {u}: [{rb.GetValueOrDefault(u)}] → [{rAfter.GetValueOrDefault(u)}]");
+                Ok(bad.Count == 0, $"فایل مرجع: هیچ خانه‌ای بیرون از ستون‌های آماری تغییر نکرد ({bad.Count})");
+                var formulasKept = rb.Where(kv => kv.Value.StartsWith("f=") && !kv.Value.StartsWith("f=|"))
+                    .All(kv => !Allowed(kv.Key) ? rAfter.GetValueOrDefault(kv.Key) == kv.Value : true);
+                Ok(formulasKept, "فایل مرجع: همهٔ فرمول‌های مبلغ و جمع سر جایشان‌اند");
+                Ok(rAfter.GetValueOrDefault("آمادگاه پشتیبانی!B3")?.StartsWith("f=|v=1404/10/01|") == true &&
+                   rAfter.GetValueOrDefault("اسکله نفتی!B3")?.StartsWith("f='آمادگاه پشتیبانی'!B3|") == true &&
+                   rAfter.GetValueOrDefault("مجموع!A3")?.StartsWith("f=|v=1404/10/01|") == true,
+                    "فایل مرجع: تاریخ‌ها نوشته شد و تاریخ فرمولی برگه‌های دیگر ماند");
+                using var rx = SpreadsheetDocument.Open(refOut, false);
+                using var r0 = SpreadsheetDocument.Open(refCopy, false);
+                var e1 = new OpenXmlValidator().Validate(rx).Count();
+                var e0 = new OpenXmlValidator().Validate(r0).Count();
+                Ok(e1 <= e0, $"فایل مرجع: ساختار معتبر ({e1} خطا؛ اصل {e0})");
+            }
+        }
+        else
+        {
+            Ok(false, "فایل مرجع پیدا نشد: " + refSrc);
+        }
+
         var again = Snapshot(src);
         Ok(again.Count == before.Count && again.All(kv => before.TryGetValue(kv.Key, out var v) && v == kv.Value), "فایل الگو تغییری نکرد");
     }
