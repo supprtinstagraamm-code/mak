@@ -185,7 +185,9 @@ foreach (var (label, file) in new[] {
             L($"kitchen edits={edits.Length}");
             if (edits.Length > 4)
             {
-                edits[1].Click(); Thread.Sleep(300);
+                var firstCount = edits.Where(e => e.BoundingRectangle.Width is > 80 and < 110)
+                    .OrderBy(e => e.BoundingRectangle.Y).ThenByDescending(e => e.BoundingRectangle.X).FirstOrDefault();
+                (firstCount ?? edits[1]).Click(); Thread.Sleep(300);
                 var vals = new[] { "28", "28", "28", "30", "35", "34", "33", "23", "33", "18", "18", "15" };
                 foreach (var v in vals)
                 {
