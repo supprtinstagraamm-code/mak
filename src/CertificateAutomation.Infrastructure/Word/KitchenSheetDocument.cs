@@ -63,17 +63,17 @@ internal static class KitchenSheetDocument
             new TableJustification { Val = TableRowAlignmentValues.Center },
             new TableBorders(
                 new TopBorder { Val = BorderValues.Single, Size = 10 },
-                new BottomBorder { Val = BorderValues.Single, Size = 10 },
                 new LeftBorder { Val = BorderValues.Single, Size = 10 },
+                new BottomBorder { Val = BorderValues.Single, Size = 10 },
                 new RightBorder { Val = BorderValues.Single, Size = 10 },
                 new InsideHorizontalBorder { Val = BorderValues.Single, Size = 6 },
                 new InsideVerticalBorder { Val = BorderValues.Single, Size = 6 }),
             new TableLayout { Type = TableLayoutValues.Fixed },
             new TableCellMarginDefault(
                 new TopMargin { Width = "30", Type = TableWidthUnitValues.Dxa },
-                new StartMargin { Width = "90", Type = TableWidthUnitValues.Dxa },
+                new TableCellLeftMargin { Width = 90, Type = TableWidthValues.Dxa },
                 new BottomMargin { Width = "30", Type = TableWidthUnitValues.Dxa },
-                new EndMargin { Width = "90", Type = TableWidthUnitValues.Dxa })));
+                new TableCellRightMargin { Width = 90, Type = TableWidthValues.Dxa })));
 
         table.Append(new TableGrid(
             new GridColumn { Width = NameWidth.ToString() },
