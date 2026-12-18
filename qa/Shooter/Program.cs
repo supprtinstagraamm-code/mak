@@ -153,6 +153,7 @@ Step("employees-import", () =>
 });
 
 foreach (var (label, file) in new[] {
+    ("آشپزخانه", "kitchen"),
     ("پذیرش نیروی جدید", "onboarding"),
     ("صدور نامه", "issue-letter"),
     ("سوابق نامه‌ها", "history"),
@@ -177,6 +178,43 @@ foreach (var (label, file) in new[] {
                 var t = Find(main, tab);
                 if (t != null) { t.Click(); Thread.Sleep(1200); DismissModals(file + "-tab"); Shot(file + "-" + (tab.StartsWith("فایل") ? "files" : "records"), main); }
             }
+        }
+        if (file == "kitchen")
+        {
+            var edits = main.FindAllDescendants(cf => cf.ByControlType(ControlType.Edit));
+            L($"kitchen edits={edits.Length}");
+            if (edits.Length > 4)
+            {
+                edits[1].Click(); Thread.Sleep(300);
+                var vals = new[] { "28", "28", "28", "30", "35", "34", "33", "23", "33", "18", "18", "15" };
+                foreach (var v in vals)
+                {
+                    Keyboard.Type(v);
+                    Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN);
+                    Thread.Sleep(150);
+                }
+                Shot(file + "-typed", main);
+                var save = Find(main, "ذخیره");
+                if (save != null) { save.Click(); Thread.Sleep(1500); DismissModals(file + "-save"); Shot(file + "-saved", main); }
+            }
+            foreach (var (tab, tag) in new[] { ("سفارشات ماه", "extras"), ("اکسل ماهانهٔ مالی", "excel"), ("تنظیمات آشپزخانه", "settings") })
+            {
+                var t = Find(main, tab);
+                if (t == null) { L("tab not found " + tab); continue; }
+                t.Click(); Thread.Sleep(1300); DismissModals(file + "-" + tag);
+                if (tag == "extras")
+                {
+                    var checks = main.FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox));
+                    L($"kitchen checks={checks.Length}");
+                    foreach (var c in checks.Where(c => c.IsEnabled).Take(3))
+                    {
+                        try { c.Click(); Thread.Sleep(200); } catch { }
+                    }
+                }
+                Shot(file + "-" + tag, main);
+            }
+            var first = Find(main, "آمار روزانه");
+            first?.Click(); Thread.Sleep(600);
         }
         if (file == "issue-letter")
         {
