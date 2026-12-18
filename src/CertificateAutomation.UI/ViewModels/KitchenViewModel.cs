@@ -119,6 +119,10 @@ public partial class KitchenViewModel : PageViewModelBase
     private KitchenDaySheet? _loaded;
     private bool _suppressDirty;
 
+    /// <summary>روزی که الان روی صفحه است (DayText فقط خانهٔ ورود تاریخ است).</summary>
+    private string _currentDay = string.Empty;
+    private bool _settingDayText;
+
     public KitchenViewModel(
         IKitchenService kitchen,
         IKitchenExcelExporter excel,
@@ -232,29 +236,54 @@ public partial class KitchenViewModel : PageViewModelBase
         TotalDinner = Fa(Rows.Sum(r => r.Dinner).ToString());
     }
 
+    private void SetDayText(string value)
+    {
+        _settingDayText = true;
+        try { DayText = value; }
+        finally { _settingDayText = false; }
+    }
+
+    // تاریخ تایپ‌شده (با Enter یا خروج از خانه) همان لحظه باز می‌شود.
+    partial void OnDayTextChanged(string value)
+    {
+        if (_settingDayText || string.IsNullOrEmpty(_currentDay)) return;
+        _ = GoToDayAsync();
+    }
+
     [RelayCommand]
     private async Task ChangeDayAsync(string? delta)
     {
         if (!await ConfirmLeaveAsync()) return;
-        var current = PersianDate.TryNormalize(DayText, out var n) ? n : PersianDate.ToPersian(DateTime.Now);
-        DayText = delta switch
+        var current = string.IsNullOrEmpty(_currentDay) ? PersianDate.ToPersian(DateTime.Now) : _currentDay;
+        SetDayText(delta switch
         {
             "tomorrow" => PersianDate.ToPersian(DateTime.Now.AddDays(1)),
             "today" => PersianDate.ToPersian(DateTime.Now),
             _ => PersianDate.AddDays(current, int.TryParse(delta, out var d) ? d : 0)
-        };
+        });
         await LoadDayAsync();
     }
 
     [RelayCommand]
     private async Task GoToDayAsync()
     {
-        if (!PersianDate.TryNormalize(DayText, out _))
+        if (!PersianDate.TryNormalize(DayText, out var day))
         {
             Warn("تاریخ را به شکل ۱۴۰۵/۰۸/۲۲ وارد کنید.");
+            SetDayText(_currentDay);
             return;
         }
-        if (!await ConfirmLeaveAsync()) return;
+        if (day == _currentDay)
+        {
+            SetDayText(day);
+            return;
+        }
+        if (!await ConfirmLeaveAsync())
+        {
+            SetDayText(_currentDay);
+            return;
+        }
+        SetDayText(day);
         await LoadDayAsync();
     }
 
@@ -291,7 +320,8 @@ public partial class KitchenViewModel : PageViewModelBase
                 Rows.Add(item);
             }
 
-            DayText = day;
+            _currentDay = day;
+            SetDayText(day);
             DayTitle = $"{sheet.WeekDay}  {Fa(day)}";
             Note = sheet.Note;
             RecalcTotals();
@@ -354,7 +384,10 @@ public partial class KitchenViewModel : PageViewModelBase
         Warnings.Clear();
         foreach (var r in Rows) r.Hint = null;
 
-        var weekAgo = await _kitchen.GetSavedDayAsync(PersianDate.AddDays(DayText, -7));
+        var weekAgo = await _kitchen.GetSavedDayAsync(PersianDate.AddDays(_currentDay, -7));
+        // «آمار وارد نشده» فقط وقتی کنار ردیف می‌آید که ورود آمار این روز شروع شده باشد.
+        var started = Rows.Any(r => !string.IsNullOrWhiteSpace(r.BreakfastText) || !string.IsNullOrWhiteSpace(r.LunchText) ||
+                                    !string.IsNullOrWhiteSpace(r.DinnerText));
         foreach (var r in Rows)
         {
             if (!r.IsValid)
@@ -365,7 +398,7 @@ public partial class KitchenViewModel : PageViewModelBase
 
             if (string.IsNullOrWhiteSpace(r.BreakfastText) && string.IsNullOrWhiteSpace(r.LunchText) && string.IsNullOrWhiteSpace(r.DinnerText))
             {
-                r.Hint = "آمار وارد نشده";
+                if (started) r.Hint = "آمار وارد نشده";
                 continue;
             }
 
@@ -403,7 +436,7 @@ public partial class KitchenViewModel : PageViewModelBase
     {
         KitchenDaySheet? prev = null;
         for (var i = 1; i <= 14 && prev is null; i++)
-            prev = await _kitchen.GetSavedDayAsync(PersianDate.AddDays(DayText, -i));
+            prev = await _kitchen.GetSavedDayAsync(PersianDate.AddDays(_currentDay, -i));
         if (prev is null)
         {
             Info("در دو هفتهٔ قبل از این روز آماری ثبت نشده است.");
@@ -424,7 +457,7 @@ public partial class KitchenViewModel : PageViewModelBase
 
     private KitchenDaySheet BuildSheet() => new()
     {
-        Day = DayText,
+        Day = _currentDay,
         Note = Note ?? string.Empty,
         ExtrasMask = _loaded?.ExtrasMask ?? 0,
         Rows = Rows.Select(r => new KitchenDayRow
@@ -499,7 +532,7 @@ public partial class KitchenViewModel : PageViewModelBase
             }
 
             StatusMessage = "در حال ساخت برگهٔ چاپی...";
-            var doc = await _kitchen.BuildPrintDocumentAsync(DayText);
+            var doc = await _kitchen.BuildPrintDocumentAsync(_currentDay);
             if (doc.IsFailure)
             {
                 Warn(doc.Error!);
@@ -514,7 +547,7 @@ public partial class KitchenViewModel : PageViewModelBase
                 return;
             }
 
-            await _kitchen.MarkPrintedAsync(DayText);
+            await _kitchen.MarkPrintedAsync(_currentDay);
             await LoadDayAsync();
             StatusMessage = $"برگهٔ آمار {DayTitle} چاپ شد ({Fa(Copies.ToString())} نسخه).";
         }
@@ -536,7 +569,7 @@ public partial class KitchenViewModel : PageViewModelBase
         if (IsDirty || _loaded is not { IsSaved: true })
             if (!await SaveCoreAsync()) return;
 
-        var doc = await _kitchen.BuildPrintDocumentAsync(DayText);
+        var doc = await _kitchen.BuildPrintDocumentAsync(_currentDay);
         if (doc.IsFailure)
         {
             Warn(doc.Error!);

@@ -23,6 +23,15 @@ public partial class KitchenView : UserControl
             e.Handled = true;
         };
 
+        // Enter در خانهٔ تاریخ: همان لحظه آن روز باز شود.
+        DateBox.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Enter) return;
+            DateBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            DateBox.SelectAll();
+            e.Handled = true;
+        };
+
         // کلیک موس روی خانه‌ای که فوکوس ندارد هم کل عدد را انتخاب کند.
         RowsList.AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((_, e) =>
         {

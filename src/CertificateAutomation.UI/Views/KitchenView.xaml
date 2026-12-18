@@ -15,7 +15,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="4,5" />
+            <Setter Property="Padding" Value="4,2" />
         </Style>
 
         <Style x:Key="ColHeader" TargetType="TextBlock" BasedOn="{StaticResource TextSubtitle}">
@@ -92,17 +92,14 @@
                         <Border Style="{StaticResource Card}" Padding="16">
                             <DockPanel>
                                 <!-- انتخاب روز -->
-                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                                         <Button Content="‹ روز قبل" Style="{StaticResource SmallGhost}"
                                                 Command="{Binding ChangeDayCommand}" CommandParameter="-1" />
-                                        <TextBox Style="{StaticResource AppTextBox}" Width="120" FlowDirection="LeftToRight"
+                                        <TextBox x:Name="DateBox" Style="{StaticResource AppTextBox}" Width="120" FlowDirection="LeftToRight"
                                                  HorizontalContentAlignment="Center" FontSize="14"
-                                                 Text="{Binding DayText, Converter={StaticResource Fa}, UpdateSourceTrigger=LostFocus}">
-                                            <TextBox.InputBindings>
-                                                <KeyBinding Key="Enter" Command="{Binding GoToDayCommand}" />
-                                            </TextBox.InputBindings>
-                                        </TextBox>
+                                                 ToolTip="تاریخ را بنویسید و Enter بزنید"
+                                                 Text="{Binding DayText, Converter={StaticResource Fa}, UpdateSourceTrigger=LostFocus}" />
                                         <Button Content="روز بعد ›" Style="{StaticResource SmallGhost}" Margin="6,0,6,0"
                                                 Command="{Binding ChangeDayCommand}" CommandParameter="1" />
                                         <Button Content="فردا" Style="{StaticResource SmallGhost}"
@@ -113,7 +110,7 @@
                                 </DockPanel>
 
                                 <!-- وضعیت روز -->
-                                <Border DockPanel.Dock="Top" CornerRadius="8" Padding="10,6" Margin="0,0,0,10">
+                                <Border DockPanel.Dock="Top" CornerRadius="8" Padding="10,5" Margin="0,0,0,8">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
@@ -164,7 +161,7 @@
                                     <ItemsControl x:Name="RowsList" ItemsSource="{Binding Rows}" KeyboardNavigation.TabNavigation="Continue">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Margin="0,0,0,6">
+                                                <Grid Margin="0,0,0,3">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="170" />
                                                         <ColumnDefinition Width="Auto" />
