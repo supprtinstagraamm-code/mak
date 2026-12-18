@@ -202,6 +202,12 @@ public partial class KitchenViewModel : PageViewModelBase
 
     [ObservableProperty] private int _selectedTab;
 
+    // با رفتن به تب سفارشات یا اکسل، وضعیت ماه تازه می‌شود (آمار روزانه ممکن است همین الان ذخیره شده باشد).
+    partial void OnSelectedTabChanged(int value)
+    {
+        if (value is 1 or 2) _ = LoadMonthAsync();
+    }
+
     public override async Task OnNavigatedToAsync()
     {
         LoadPrinters();
@@ -890,7 +896,8 @@ public partial class KitchenViewModel : PageViewModelBase
         var unmapped = new List<string>();
         foreach (var g in totals.GroupBy(t => PlaceholderKey.Normalize(t.SheetName)))
         {
-            var name = sheetSet.TryGetValue(g.Key, out var sn) ? sn : g.First().SheetName + " (در الگو نیست)";
+            var name = sheetSet.TryGetValue(g.Key, out var sn) ? sn
+                : _analysis is null ? g.First().SheetName : g.First().SheetName + " (در الگو نیست)";
             if (_analysis is not null && !sheetSet.ContainsKey(g.Key) && g.Sum(x => x.Breakfast + x.Lunch + x.Dinner) > 0)
                 unmapped.AddRange(g.Select(x => x.WorkshopName));
             ExcelTotals.Add(KitchenTotalsRow.From(name, string.Join("، ", g.Select(x => x.WorkshopName)), g));
