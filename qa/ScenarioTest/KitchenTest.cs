@@ -108,7 +108,8 @@ static class KitchenTest
             $"بررسی الگو: ۶ برگهٔ کارگاه، «مجموع»، ۳۰ ردیف روز، ماه فعلی الگو آذر ({(analysis.IsSuccess ? analysis.Value.MinDayRows + " " + analysis.Value.CurrentMonthInFile : analysis.Error)})");
 
         var tooLong = await exporter.FillAsync(src, Path.Combine(outDir, "farvardin.xlsx"), 1405, 1);
-        Ok(tooLong.IsFailure && tooLong.Error!.Contains("۳۱") == false && tooLong.Error.Contains("31"),
+        Console.WriteLine("    پیام: " + tooLong.Error);
+        Ok(tooLong.IsFailure && (tooLong.Error!.Contains("31") || tooLong.Error.Contains("۳۱")) && tooLong.Error.Contains("ردیف"),
             "ماه ۳۱ روزه با الگوی ۳۰ ردیفه: پیام روشن و بدون ساخت فایل" + (tooLong.IsFailure ? "" : " (ساخته شد!)"));
         Ok(!File.Exists(Path.Combine(outDir, "farvardin.xlsx")), "فایل ناقص ساخته نشد");
 
