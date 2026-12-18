@@ -311,10 +311,10 @@ WHERE d.Day LIKE @p;", new { p = prefix + "%" }))
                 {
                     doc.Dispose();
                     TryDelete(tmp);
-                    return Result.Failure<KitchenExcelResult>(
+                    return Result.Failure<KitchenExcelResult>(PersianDate.ToPersianDigits(
                         $"این ماه {daysInMonth} روز دارد ولی برگه‌های زیر فقط {tooShort.Min(l => l.DayRows.Count)} ردیف روز دارند:\n" +
                         string.Join("، ", tooShort.Select(l => l.Name)) +
-                        "\n\nبرای ماه‌های ۳۱ روزه، در فایل الگو یک ردیف روز (پیش از ردیف «مجموع») اضافه کنید.");
+                        "\n\nبرای ماه‌های ۳۱ روزه، در فایل الگو یک ردیف روز (پیش از ردیف «مجموع») اضافه کنید."));
                 }
 
                 var missing = dates.Where(d => !data.ContainsKey(d)).ToList();
