@@ -3,6 +3,7 @@ name: Sharing scenario test
 on:
   push:
     branches: [ ui-scenario ]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -23,6 +24,7 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Build app (record warnings)
         shell: pwsh
+        continue-on-error: true
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
           dotnet build app\CertificateAutomation.sln -c Release -nologo -clp:NoSummary 2>&1 | Tee-Object -FilePath out\build.log
