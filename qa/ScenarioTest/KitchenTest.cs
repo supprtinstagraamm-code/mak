@@ -96,48 +96,90 @@ static class KitchenTest
         Ok(month.Count == 30 && month.Count(m => m.HasData) == 3 && month[0].ExtrasMask == mask1,
             $"فهرست ماه: ۳۰ روز، ۳ روز با آمار ({month.Count(m => m.HasData)})");
 
-        // ---- اکسل ماهانه
-        var src = Path.Combine(outDir, "monthly-source.xlsx");
+        // ---- اکسل ماهانه (الگو مثل فایل مرجع: تاریخ‌های ماه قبل، برگه‌های دیگر تاریخ را با فرمول از برگهٔ اول می‌گیرند)
+        var src = Path.Combine(outDir, "monthly-template.xlsx");
         BuildMonthlyWorkbook(src);
         var exporter = Get<IKitchenExcelExporter>();
         var analysis = exporter.Analyze(src);
-        Ok(analysis.IsSuccess && analysis.Value.Sheets.Count(s => s.IsWorkshopSheet) == 6 &&
-           !analysis.Value.Sheets.Single(s => s.SheetName == "مجموع").IsWorkshopSheet &&
-           analysis.Value.Year == 1404 && analysis.Value.Month == 10,
-            "بررسی اکسل: ۶ برگهٔ کارگاه، «مجموع» برگهٔ جمع شناخته شد، ماه دی ۱۴۰۴");
+        Ok(analysis.IsSuccess && analysis.Value.Sheets.Count(s => s.Role == KitchenSheetRole.Workshop) == 6 &&
+           analysis.Value.Sheets.Single(s => s.SheetName == "مجموع").Role == KitchenSheetRole.Totals &&
+           analysis.Value.Sheets.Single(s => s.SheetName == "اطلاعات").Role == KitchenSheetRole.Other &&
+           analysis.Value.MinDayRows == 30 && analysis.Value.CurrentMonthInFile == "1404/09",
+            $"بررسی الگو: ۶ برگهٔ کارگاه، «مجموع»، ۳۰ ردیف روز، ماه فعلی الگو آذر ({(analysis.IsSuccess ? analysis.Value.MinDayRows + " " + analysis.Value.CurrentMonthInFile : analysis.Error)})");
+
+        var tooLong = await exporter.FillAsync(src, Path.Combine(outDir, "farvardin.xlsx"), 1405, 1);
+        Ok(tooLong.IsFailure && tooLong.Error!.Contains("۳۱") == false && tooLong.Error.Contains("31"),
+            "ماه ۳۱ روزه با الگوی ۳۰ ردیفه: پیام روشن و بدون ساخت فایل" + (tooLong.IsFailure ? "" : " (ساخته شد!)"));
+        Ok(!File.Exists(Path.Combine(outDir, "farvardin.xlsx")), "فایل ناقص ساخته نشد");
 
         var dst = Path.Combine(outDir, "monthly-filled.xlsx");
-        var fill = await exporter.FillAsync(src, dst);
-        Ok(fill.IsSuccess, "ساخت اکسل پرشده: " + (fill.IsSuccess ? $"{fill.Value.SheetsFilled} برگه، {fill.Value.CellsWritten} خانه" : fill.Error));
+        var fill = await exporter.FillAsync(src, dst, 1404, 10);
+        Ok(fill.IsSuccess, "ساخت اکسل دی ۱۴۰۴: " + (fill.IsSuccess ? $"{fill.Value.SheetsFilled} برگه، {fill.Value.CellsWritten} خانه" : fill.Error));
         if (!fill.IsSuccess) return;
         foreach (var wmsg in fill.Value.Warnings) Console.WriteLine("    هشدار: " + wmsg);
 
+        var totals = exporter.GetMonthTotals(1404, 10);
+        Ok(totals.Sum(t => t.Breakfast) == Enumerable.Range(1, 3).Sum(d => Enumerable.Range(0, 8).Sum(i => d == 1 && i == 0 ? 99 : 10 * d + i)),
+            "جمع ماه (پیش‌نمایش) با آمار روزها برابر است");
+
         // انتظار
         int Idx(string n) => order.IndexOf(n);
-        var expected = new Dictionary<string, int?>();
+        var expected = new Dictionary<string, string>();   // کلید → «f=|v=…»
         var mapped = SheetNames.ToDictionary(sn => sn, sn => ws.Where(w => w.SheetName == sn).Select(w => Idx(w.Name)).ToList());
         var masks = new[] { mask1, mask2, 0 };
-        foreach (var sn in SheetNames)
+        var cols = new[] { "G", "H", "I", "J" };
+        (int b, int l, int d) Sum(int day, IEnumerable<int> idxs)
         {
-            for (var day = 1; day <= 3; day++)
+            int b = 0, l = 0, dd = 0;
+            foreach (var i in idxs)
             {
-                var row = day + 2;
-                int b = 0, l = 0, d = 0;
-                foreach (var i in mapped[sn])
+                b += day == 1 && i == 0 ? 99 : 10 * day + i;
+                l += 20 * day + i;
+                dd += 30 * day + i;
+            }
+            return (b, l, dd);
+        }
+        for (var day = 1; day <= 30; day++)
+        {
+            var row = day + 2;
+            var date = $"1404/10/{day:00}";
+            expected[$"{SheetNames[0]}!B{row}"] = $"f=|v={date}";
+            expected[$"{SheetNames[0]}!C{row}"] = $"f=|v={CertificateAutomation.Domain.Common.PersianDate.WeekDayName(date)}";
+            expected[$"مجموع!A{row}"] = $"f=|v={date}";
+            expected[$"مجموع!B{row}"] = $"f=|v={CertificateAutomation.Domain.Common.PersianDate.WeekDayName(date)}";
+
+            foreach (var sn in SheetNames)
+            {
+                if (day <= 3)
                 {
-                    b += day == 1 && i == 0 ? 99 : 10 * day + i;
-                    l += 20 * day + i;
-                    d += 30 * day + i;
+                    var (b, l, d) = Sum(day, mapped[sn]);
+                    expected[$"{sn}!D{row}"] = $"f=|v={b}"; expected[$"{sn}!E{row}"] = $"f=|v={l}"; expected[$"{sn}!F{row}"] = $"f=|v={d}";
+                    for (var e = 0; e < 4; e++)
+                    {
+                        var n = KitchenExtras.Count(masks[day - 1], (KitchenExtra)e, b, l, d);
+                        expected[$"{sn}!{cols[e]}{row}"] = n > 0 ? $"f=|v={n}" : "f=|v=";
+                    }
                 }
-                expected[$"{sn}!D{row}"] = b;
-                expected[$"{sn}!E{row}"] = l;
-                expected[$"{sn}!F{row}"] = d;
-                var cols = new[] { "G", "H", "I", "J" };
+                else
+                {
+                    foreach (var c in new[] { "D", "E", "F", "G", "H", "I", "J" }) expected[$"{sn}!{c}{row}"] = "f=|v=";
+                }
+            }
+
+            var all = Sum(day, Enumerable.Range(0, 8));
+            var tcols = new[] { "C", "D", "E", "F", "G", "H", "I" };
+            if (day <= 3)
+            {
+                expected[$"مجموع!C{row}"] = $"f=|v={all.b}"; expected[$"مجموع!D{row}"] = $"f=|v={all.l}"; expected[$"مجموع!E{row}"] = $"f=|v={all.d}";
                 for (var e = 0; e < 4; e++)
                 {
-                    var n = KitchenExtras.Count(masks[day - 1], (KitchenExtra)e, b, l, d);
-                    expected[$"{sn}!{cols[e]}{row}"] = n > 0 ? n : null;
+                    var n = KitchenExtras.Count(masks[day - 1], (KitchenExtra)e, all.b, all.l, all.d);
+                    expected[$"مجموع!{tcols[3 + e]}{row}"] = n > 0 ? $"f=|v={n}" : "f=|v=";
                 }
+            }
+            else
+            {
+                foreach (var c in tcols) expected[$"مجموع!{c}{row}"] = "f=|v=";
             }
         }
 
@@ -146,41 +188,39 @@ static class KitchenTest
         var unexpected = new List<string>();
         foreach (var key in before.Keys.Union(after.Keys))
         {
+            if (expected.ContainsKey(key)) continue;
             before.TryGetValue(key, out var b0);
             after.TryGetValue(key, out var a0);
-            if (expected.ContainsKey(key)) continue;
             if (b0 != a0) unexpected.Add($"{key}: [{b0}] → [{a0}]");
         }
         foreach (var u in unexpected.Take(8)) Console.WriteLine("    تغییر ناخواسته: " + u);
-        Ok(unexpected.Count == 0, $"هیچ خانهٔ دیگری (مبلغ، جمع، برگهٔ مجموع، روزهای بی‌آمار، قالب) تغییر نکرد ({unexpected.Count} تغییر ناخواسته)");
+        Ok(unexpected.Count == 0, $"هیچ خانهٔ دیگری (مبلغ، قیمت، فرمول‌ها، ردیف جمع، تاریخ‌های فرمولی برگه‌های دیگر، قالب) تغییر نکرد ({unexpected.Count} تغییر ناخواسته)");
 
         var wrong = new List<string>();
-        foreach (var (key, value) in expected)
+        foreach (var (key, want) in expected)
         {
             after.TryGetValue(key, out var a0);
-            var want = value is null ? "f=|v=" : $"f=|v={value}";
-            if (a0 is null || !a0.StartsWith(want + "|")) wrong.Add($"{key}: انتظار {want} ولی [{a0}]");
+            var got = a0 is null ? "f=|v=" : a0.Substring(0, a0.LastIndexOf("|s=", StringComparison.Ordinal));
+            if (got != want) wrong.Add($"{key}: انتظار [{want}] ولی [{got}]");
             if (a0 is not null && before.TryGetValue(key, out var b0) && b0.Split('|').Last() != a0.Split('|').Last())
                 wrong.Add($"{key}: قالب خانه عوض شد");
         }
-        foreach (var x in wrong.Take(8)) Console.WriteLine("    " + x);
-        Ok(wrong.Count == 0, $"عددهای صبحانه/ناهار/شام و سفارشات درست نوشته شد، قالب خانه‌ها حفظ شد ({expected.Count} خانه، {wrong.Count} اشتباه)");
-        Ok(after.TryGetValue("سینکرولیفت!D3", out var sk) && sk.StartsWith($"f=|v={(10 + Idx("سینکرولیفت")) + (10 + Idx("پردیس۲"))}|"),
-            "سینکرولیفت + پردیس۲ در برگهٔ سینکرولیفت جمع شدند");
+        foreach (var x in wrong.Take(10)) Console.WriteLine("    " + x);
+        Ok(wrong.Count == 0, $"تاریخ، روز هفته، تعدادها و سفارشات در برگه‌های کارگاه و «مجموع» درست نوشته شد ({expected.Count} خانه، {wrong.Count} اشتباه)");
 
         using (var x = SpreadsheetDocument.Open(dst, false))
         {
             var errors = new OpenXmlValidator().Validate(x).ToList();
             using var s0 = SpreadsheetDocument.Open(src, false);
             var errors0 = new OpenXmlValidator().Validate(s0).Count();
-            Ok(errors.Count <= errors0, $"ساختار فایل اکسل خروجی معتبر است ({errors.Count} خطا؛ فایل اصلی {errors0})");
+            foreach (var e in errors.Take(3)) Console.WriteLine("    xlsx: " + e.Description);
+            Ok(errors.Count <= errors0, $"ساختار فایل اکسل خروجی معتبر است ({errors.Count} خطا؛ الگو {errors0})");
             Ok(x.WorkbookPart!.CalculationChainPart is null && x.WorkbookPart.Workbook.CalculationProperties?.FullCalculationOnLoad?.Value == true,
                 "Excel هنگام باز کردن همه‌چیز را دوباره حساب می‌کند");
         }
 
-        // فایل اصلی دست نخورده
         var again = Snapshot(src);
-        Ok(again.Count == before.Count && again.All(kv => before.TryGetValue(kv.Key, out var v) && v == kv.Value), "فایل اصلی تغییری نکرد");
+        Ok(again.Count == before.Count && again.All(kv => before.TryGetValue(kv.Key, out var v) && v == kv.Value), "فایل الگو تغییری نکرد");
     }
 
     /// <summary>همهٔ خانه‌های همهٔ برگه‌ها: «برگه!خانه» → «f=فرمول|v=مقدار|s=قالب»</summary>
@@ -198,6 +238,8 @@ static class KitchenTest
                 var v = c.CellValue?.Text ?? "";
                 if (c.DataType?.Value == S.CellValues.SharedString && sst is not null && int.TryParse(v, out var i))
                     v = sst.ElementAt(i).InnerText;
+                else if (c.DataType?.Value == S.CellValues.InlineString)
+                    v = c.InlineString?.InnerText ?? "";
                 map[$"{sheet.Name}!{c.CellReference}"] = $"f={c.CellFormula?.Text}|v={v}|s={c.StyleIndex?.Value}";
             }
             // ادغام‌ها، عرض ستون‌ها و راست‌به‌چپ هم باید بمانند
@@ -209,12 +251,13 @@ static class KitchenTest
         return map;
     }
 
-    /// <summary>اکسل نمونه با همان ساختار اکسل ماهانهٔ واقعی (برگهٔ هر کارگاه + «مجموع» + «اطلاعات»).</summary>
+    /// <summary>الگوی ماهانه با همان ساختار فایل مرجع (رفرنس اصلی): تاریخ‌های آذر، برگه‌های دیگر با فرمول از برگهٔ اول.</summary>
     static void BuildMonthlyWorkbook(string path)
     {
         using var wb = new XLWorkbook();
         string[] meals = { "صبحانه", "ناهار", "شام", "نوشابه", "دوغ", "ماست ", "ترشی" };
         string[] money = { "صبحانه", "ناهار", "شام", "سفارشات", "مجموع" };
+        var first = SheetNames[0];
 
         foreach (var name in SheetNames)
         {
@@ -232,11 +275,18 @@ static class KitchenTest
             for (var d = 1; d <= 30; d++)
             {
                 var r = d + 2;
-                ws.Cell(r, 2).Value = $"1404/10/{d:00}";
-                ws.Cell(r, 3).Value = "روز";
-                ws.Cell(r, 4).Value = 1; ws.Cell(r, 5).Value = 2; ws.Cell(r, 6).Value = 3;
-                ws.Cell(r, 7).FormulaA1 = $"F{r}";
-                ws.Cell(r, 8).FormulaA1 = $"E{r}";
+                if (name == first)
+                {
+                    ws.Cell(r, 2).Value = $"1404/09/{d:00}";
+                    ws.Cell(r, 3).Value = "روز قدیمی";
+                }
+                else
+                {
+                    ws.Cell(r, 2).FormulaA1 = $"'{first}'!B{r}";
+                    ws.Cell(r, 3).FormulaA1 = $"'{first}'!C{r}";
+                }
+                // عددهای ماه قبل که باید پاک شوند
+                ws.Cell(r, 4).Value = 1; ws.Cell(r, 5).Value = 2; ws.Cell(r, 6).Value = 3; ws.Cell(r, 7).Value = 4;
                 ws.Cell(r, 11).FormulaA1 = $"D{r}*350000";
                 ws.Cell(r, 12).FormulaA1 = $"E{r}*1050000";
                 ws.Cell(r, 13).FormulaA1 = $"F{r}*700000";
@@ -245,6 +295,7 @@ static class KitchenTest
                 ws.Range(r, 4, r, 10).Style.Fill.BackgroundColor = XLColor.LightYellow;
             }
             ws.Cell(33, 2).Value = "مجموع";
+            ws.Cell(33, 3).Value = "***";
             for (var c = 4; c <= 15; c++)
             {
                 var col = XLHelper.GetColumnLetterFromNumber(c);
@@ -256,19 +307,32 @@ static class KitchenTest
         var total = wb.AddWorksheet("مجموع");
         total.RightToLeft = true;
         total.Cell("A1").Value = "تاریخ"; total.Range("A1:A2").Merge();
+        total.Cell("B1").Value = "روز"; total.Range("B1:B2").Merge();
         total.Cell("C1").Value = "تعداد"; total.Range("C1:E1").Merge();
-        total.Cell("C2").Value = "صبحانه"; total.Cell("D2").Value = "ناهار"; total.Cell("E2").Value = "شام";
-        total.Cell("J2").Value = "صبحانه"; total.Cell("K2").Value = "ناهار";
+        total.Cell("F1").Value = "سفارشات"; total.Range("F1:I1").Merge();
+        total.Cell("J1").Value = "مبلغ (ريال)"; total.Range("J1:Q1").Merge();
+        string[] th = { "صبحانه", "ناهار", "شام", "نوشابه", "دوغ", "ماست", "ترشی", "صبحانه", "ناهار", "شام", "نوشابه", "دوغ", "ماست", "ترشی", "مجموع" };
+        for (var i = 0; i < th.Length; i++) total.Cell(2, 3 + i).Value = th[i];
         for (var d = 1; d <= 30; d++)
         {
             var r = d + 2;
-            total.Cell(r, 1).Value = $"1404/10/{d:00}";
-            string Sum(string col) => string.Join("+", SheetNames.Select(n => $"'{n}'!{col}{r}"));
-            total.Cell(r, 3).FormulaA1 = Sum("D");
-            total.Cell(r, 4).FormulaA1 = Sum("E");
-            total.Cell(r, 5).FormulaA1 = Sum("F");
+            total.Cell(r, 1).Value = $"1404/09/{d:00}";
+            total.Cell(r, 2).Value = "پنج شنبه";
+            total.Range(r, 3, r, 9).Style.Fill.BackgroundColor = XLColor.LightGreen;
             total.Cell(r, 10).FormulaA1 = $"C{r}*490000";
             total.Cell(r, 11).FormulaA1 = $"D{r}*1610000";
+            total.Cell(r, 12).FormulaA1 = $"E{r}*1050000";
+            total.Cell(r, 13).FormulaA1 = $"F{r}*230000";
+            total.Cell(r, 14).FormulaA1 = $"G{r}*220000";
+            total.Cell(r, 15).FormulaA1 = $"H{r}*105000";
+            total.Cell(r, 16).FormulaA1 = $"I{r}*105000";
+            total.Cell(r, 17).FormulaA1 = $"SUM(J{r}:P{r})";
+        }
+        total.Cell(33, 1).Value = "مجموع"; total.Range("A33:B33").Merge();
+        for (var c = 3; c <= 17; c++)
+        {
+            var col = XLHelper.GetColumnLetterFromNumber(c);
+            total.Cell(33, c).FormulaA1 = $"SUM({col}3:{col}32)";
         }
 
         var info = wb.AddWorksheet("اطلاعات");
