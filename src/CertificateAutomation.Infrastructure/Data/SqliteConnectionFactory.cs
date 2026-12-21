@@ -78,9 +78,19 @@ public class SqliteConnectionFactory : ISqliteConnectionFactory
             DataLocation.ShareDown = true;
         }
 
-        var error = DataLocation.GoOfflineNow?.Invoke() ?? "سرویس اشتراک آماده نیست.";
-        if (error is null && DataLocation.Mode == DataMode.Offline)
-            return Open(DataLocation.ReplicaDatabaseFile, wal: false, readOnly: false, create: false);
+        // اگر بررسی دوره‌ای همان لحظه کپی محلی را در دست دارد، چند بار کوتاه دوباره تلاش می‌شود.
+        string? error = "سرویس اشتراک آماده نیست.";
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            if (DataLocation.Mode == DataMode.Offline)
+                return Open(DataLocation.ReplicaDatabaseFile, wal: false, readOnly: false, create: false);
+            if (DataLocation.GoOfflineNow is null) break;
+            error = DataLocation.GoOfflineNow();
+            if (error is null && DataLocation.Mode == DataMode.Offline)
+                return Open(DataLocation.ReplicaDatabaseFile, wal: false, readOnly: false, create: false);
+            if (error is not null && error.Contains("کپی محلی از داده‌ها ندارد")) break;
+            Thread.Sleep(700);
+        }
 
         throw new SharedFolderUnavailableException(
             "ارتباط با پوشهٔ مشترک قطع است و برنامه در حال رفتن به «حالت قطع شبکه» است.\n" +
