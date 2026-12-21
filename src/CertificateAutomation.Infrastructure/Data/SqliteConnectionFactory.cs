@@ -40,8 +40,60 @@ public class SqliteConnectionFactory : ISqliteConnectionFactory
         // فقط دیتابیس محلی حالت مستقل اجازهٔ «ساخته شدن» دارد. اگر فایل مشترک یا کپی محلی
         // موقتاً پیدا نشود، به‌جای ساختن یک دیتابیس خالی (و شروع دوبارهٔ شماره‌ها از ۱) خطا می‌دهیم.
         var mayCreate = string.Equals(Path.GetFullPath(path), Path.GetFullPath(AppPaths.LocalDatabaseFile), StringComparison.OrdinalIgnoreCase);
+
+        if (_fixedPath is null && DataLocation.Mode == DataMode.SharedOnline)
+            return OpenSharedOrFallBack(path);
+
         return Open(path, useWal, readOnly: false, create: mayCreate);
     }
+
+    /// <summary>
+    /// حداکثر زمان باز کردن دیتابیس پوشهٔ مشترک. در شبکهٔ سالم کمتر از یک ثانیه طول می‌کشد؛
+    /// اگر شبکه قطع شده باشد، ویندوز ممکن است ده‌ها ثانیه منتظر بماند و برنامه «هنگ» کند.
+    /// </summary>
+    private static readonly TimeSpan ShareOpenTimeout = TimeSpan.FromSeconds(6);
+
+    /// <summary>
+    /// باز کردن دیتابیس مشترک با سقف زمانی. اگر شبکه قطع باشد (خطا یا طول کشیدن)، همان لحظه به حالت
+    /// قطع شبکه می‌رود و اتصال روی کپی محلی برمی‌گردد؛ برنامه منتظر بررسی دوره‌ای نمی‌ماند.
+    /// </summary>
+    private static IDbConnection OpenSharedOrFallBack(string sharedPath)
+    {
+        if (!DataLocation.ShareDown)
+        {
+            var task = Task.Run(() => Open(sharedPath, wal: false, readOnly: false, create: false));
+            try
+            {
+                if (task.Wait(ShareOpenTimeout)) return task.Result;
+
+                // دیر رسید: اگر بعداً باز شد، آزادش می‌کنیم.
+                task.ContinueWith(t => { if (t.Status == TaskStatus.RanToCompletion) t.Result.Dispose(); },
+                    TaskScheduler.Default);
+            }
+            catch (AggregateException ex) when (IsShareUnavailable(ex.InnerException))
+            {
+                // پوشه یا فایل در دسترس نیست
+            }
+
+            DataLocation.ShareDown = true;
+        }
+
+        var error = DataLocation.GoOfflineNow?.Invoke() ?? "سرویس اشتراک آماده نیست.";
+        if (error is null && DataLocation.Mode == DataMode.Offline)
+            return Open(DataLocation.ReplicaDatabaseFile, wal: false, readOnly: false, create: false);
+
+        throw new SharedFolderUnavailableException(
+            "ارتباط با پوشهٔ مشترک قطع است و برنامه در حال رفتن به «حالت قطع شبکه» است.\n" +
+            "چند ثانیه دیگر دوباره تلاش کنید.\n\n" + error);
+    }
+
+    private static bool IsShareUnavailable(Exception? ex) => ex switch
+    {
+        // ۱۴ = CANTOPEN، ۱۰ = IOERR، ۲۶ = NOTADB (خواندن ناقص از شبکه)
+        SqliteException se => se.SqliteErrorCode is 14 or 10 or 26,
+        IOException or UnauthorizedAccessException => true,
+        _ => false
+    };
 
     /// <summary>باز کردن یک فایل مشخص با تنظیمات امن برنامه.</summary>
     public static SqliteConnection Open(string path, bool wal, bool readOnly = false, bool create = true)
@@ -72,4 +124,10 @@ public class SqliteConnectionFactory : ISqliteConnectionFactory
 
         return connection;
     }
+}
+
+/// <summary>پوشهٔ مشترک در دسترس نیست و رفتن به حالت قطع شبکه هنوز ممکن نشده است.</summary>
+public sealed class SharedFolderUnavailableException : IOException
+{
+    public SharedFolderUnavailableException(string message) : base(message) { }
 }

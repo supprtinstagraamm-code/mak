@@ -204,6 +204,18 @@ public static class DataLocation
     public const string ReplicaMutexName = "Global\\CertificateAutomation_ReplicaLock";
 
     /// <summary>اجرای یک کار با قفل بین‌پردازه‌ای. اگر قفل در زمان مقرر گرفته نشد false برمی‌گرداند.</summary>
+    /// <summary>
+    /// باز کردن پوشهٔ مشترک همین الان شکست خورده یا بیش از حد طول کشیده (احتمالاً شبکه قطع شده است).
+    /// تا بررسی دوره‌ای دوباره پوشه را در دسترس ببیند، هیچ اتصالی منتظر پوشهٔ مشترک نمی‌ماند.
+    /// </summary>
+    public static volatile bool ShareDown;
+
+    /// <summary>
+    /// رفتن فوری به حالت قطع شبکه (شروع جلسه روی کپی محلی) با انتظار کوتاه برای قفل.
+    /// سرویس اشتراک آن را تنظیم می‌کند. خروجی: null یعنی الان در حالت قطع شبکه هستیم؛ وگرنه پیام خطا.
+    /// </summary>
+    public static Func<string?>? GoOfflineNow;
+
     public static bool WithReplicaLock(TimeSpan timeout, Action action)
     {
         using var mutex = new Mutex(false, ReplicaMutexName);

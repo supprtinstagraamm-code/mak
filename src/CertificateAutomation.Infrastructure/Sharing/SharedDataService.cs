@@ -16,8 +16,9 @@ namespace CertificateAutomation.Infrastructure.Sharing;
 /// </summary>
 public class SharedDataService : ISharedDataService, IDisposable
 {
-    private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(5);
+    // هر ۵ ثانیه بررسی؛ دو بار پشت‌سرهم ناموفق (حدود ۱۰ تا ۱۵ ثانیه) یعنی قطع شبکه.
+    private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(4);
 
     private readonly IAppLogger _logger;
     private readonly IPasswordHasher _hasher;
@@ -39,6 +40,26 @@ public class SharedDataService : ISharedDataService, IDisposable
         _hasher = hasher;
         _excelLog = excelLog;
         DataLocation.ModeChanged += _ => Task.Run(PublishStatus); // نه روی رشتهٔ رابط کاربری (ممکن است کپی محلی را بخواند)
+        DataLocation.GoOfflineNow = GoOfflineNow;
+    }
+
+    /// <summary>
+    /// رفتن فوری به حالت قطع شبکه وقتی باز کردن پوشهٔ مشترک شکست خورد. قفل کپی محلی فقط ۲ ثانیه
+    /// منتظر می‌ماند تا رابط کاربری قفل نشود؛ اگر کار دیگری قفل را دارد، بررسی دوره‌ای کار را تمام می‌کند.
+    /// </summary>
+    private string? GoOfflineNow()
+    {
+        if (DataLocation.ReadSession() is not null) return null;
+        if (!ReplicaManager.ReplicaExists)
+            return "این سیستم هنوز کپی محلی از داده‌ها ندارد (هیچ‌وقت در حالت وصل باز نشده است).";
+
+        var error = WithLock(TimeSpan.FromSeconds(2), () => ReplicaManager.BeginSession(manual: false, _logger));
+        if (error is null)
+        {
+            _logger.Warn("پوشهٔ مشترک پاسخ نداد؛ برنامه به حالت قطع شبکه رفت.");
+            Task.Run(PublishStatus);
+        }
+        return error;
     }
 
     public event EventHandler<SharingStatus>? StatusChanged;
@@ -161,17 +182,21 @@ public class SharedDataService : ISharedDataService, IDisposable
             if (session is not null)
             {
                 if (!session.Manual && Probe())
+                {
+                    DataLocation.ShareDown = false;
                     TrySync();
+                }
             }
             else if (Probe())
             {
                 _consecutiveFailures = 0;
+                DataLocation.ShareDown = false;
                 if (DateTime.UtcNow - _lastHeartbeatUtc > TimeSpan.FromSeconds(55) || DataLocation.StationId is null)
                     Heartbeat();
                 WithLock(TimeSpan.FromSeconds(5), () => { ReplicaManager.Refresh(force: false, _logger); return null; });
                 SyncEngine.FlushPendingExcel(_excelLog, _logger);
             }
-            else if (++_consecutiveFailures >= 2)
+            else if (++_consecutiveFailures >= 2 || DataLocation.ShareDown)
             {
                 var error = WithLock(TimeSpan.FromSeconds(30), () => ReplicaManager.BeginSession(manual: false, _logger));
                 _lastError = error;

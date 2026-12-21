@@ -194,7 +194,7 @@ public partial class ShellViewModel : ObservableObject
 
     public bool HasDeveloperText => DeveloperText.Length > 0;
 
-    public string AppVersion => "نسخه ۱٫۳٫۱";
+    public string AppVersion => "نسخه ۱٫۳٫۲";
 
     /// <summary>تاریخ شمسی امروز برای نمایش در نوار بالا.</summary>
     public string TodayText => CertificateAutomation.Domain.Common.PersianDate.ToPersianDigits(

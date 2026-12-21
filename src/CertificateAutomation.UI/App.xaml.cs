@@ -140,6 +140,17 @@ public partial class App : System.Windows.Application
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
+        // قطع شبکه در لحظهٔ رفتن به حالت اضطراری: پیام ساده، بدون «خطای پیش‌بینی‌نشده».
+        var share = e.Exception as CertificateAutomation.Infrastructure.Data.SharedFolderUnavailableException
+                    ?? e.Exception.InnerException as CertificateAutomation.Infrastructure.Data.SharedFolderUnavailableException;
+        if (share is not null)
+        {
+            _logger?.Warn(share.Message);
+            ShowError(share.Message);
+            e.Handled = true;
+            return;
+        }
+
         _logger?.Error("خطای مدیریت‌نشده در رابط کاربری.", e.Exception);
 
         ShowError(
