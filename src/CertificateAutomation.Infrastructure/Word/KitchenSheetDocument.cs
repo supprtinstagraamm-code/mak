@@ -171,7 +171,7 @@ internal static class KitchenSheetDocument
             new FontSize { Val = size.ToString() },
             new FontSizeComplexScript { Val = size.ToString() });
         if (!ltr) runProps.Append(new RightToLeftText());
-        else text = "\u200E" + text + "\u200E";
+        else text = BidiText.ProtectNumbers(text);
         if (bold)
         {
             runProps.InsertAt(new Bold(), 1);

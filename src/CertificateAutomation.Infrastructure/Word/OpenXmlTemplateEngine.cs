@@ -118,7 +118,9 @@ public class OpenXmlTemplateEngine : ITemplateEngine
         for (var m = matches.Count - 1; m >= 0; m--)
         {
             var match = matches[m];
-            var replacement = PlaceholderScanner.Resolve(match, values, normalized);
+            // تاریخ و شماره‌های «/»دار (مثل ۱۴۰۵/۰۵/۰۱ یا 1405/00012) در متن فارسی Word برعکس نشوند.
+            var replacement = CertificateAutomation.Domain.Common.BidiText.ProtectNumbers(
+                PlaceholderScanner.Resolve(match, values, normalized));
             int s = match.Index, e = match.Index + match.Length;
             var first = true;
 
