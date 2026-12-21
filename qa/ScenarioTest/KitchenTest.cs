@@ -78,7 +78,7 @@ static class KitchenTest
             using var w = WordprocessingDocument.Open(doc.Value, false);
             var errors = new OpenXmlValidator().Validate(w).ToList();
             foreach (var e in errors.Take(5)) Console.WriteLine("    docx: " + e.Description + " @ " + e.Path?.XPath);
-            var text = w.MainDocumentPart!.Document.Body!.InnerText;
+            var text = w.MainDocumentPart!.Document.Body!.InnerText.Replace("\u200E", "");
             Ok(errors.Count == 0, $"ساختار فایل Word برگه معتبر است ({errors.Count} خطا)");
             Ok(text.Contains("اصلاحیه") && text.Contains("۱۴۰۴/۱۰/۰۱") && text.Contains("۹۹") && text.Contains("غذای ویژه"),
                 "برگه: عنوان اصلاحیه، تاریخ، عدد اصلاح‌شده و توضیحات روز");

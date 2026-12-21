@@ -613,11 +613,11 @@ VALUES ('گواهی آزمایشی', 'test-certificate.docx', 1, 1, @now); SELEC
         var out1 = batch.Value.Files.First(f => f.SourceFileId == f1.Value.File.Id);
         var out2 = batch.Value.Files.First(f => f.SourceFileId == f2.Value.File.Id);
         var number = out1.LetterNumber ?? "";
-        string body1, header1, boldText;
+        string body1, header1, boldText, rawBody;
         using (var d = WordprocessingDocument.Open(out1.Path, false))
         {
-            body1 = d.MainDocumentPart!.Document.Body!.InnerText;
-            header1 = d.MainDocumentPart.HeaderParts.First().Header.InnerText;
+            body1 = d.MainDocumentPart!.Document.Body!.InnerText; rawBody = body1; body1 = body1.Replace("\u200E", "");
+            header1 = d.MainDocumentPart.HeaderParts.First().Header.InnerText.Replace("\u200E", "");
             boldText = d.MainDocumentPart.Document.Body.Descendants<Run>().First(r => r.RunProperties?.Bold != null).InnerText;
         }
         Console.WriteLine("tricky body: " + body1);
@@ -630,6 +630,8 @@ VALUES ('گواهی آزمایشی', 'test-certificate.docx', 1, 1, @now); SELEC
         Ok(header1.Contains("سربرگ " + today), "تاریخ در سربرگ پر شد");
         Ok(!body1.Contains("{{") && !header1.Contains("{{"), "هیچ {{...}} پرنشده‌ای نماند");
         Ok(boldText == "شماره: ", "قالب‌بندی متن کنار فیلد (پررنگ) دست نخورد");
+        Ok(rawBody.Contains("\u200E" + today.Substring(0, 4) + "\u200E/\u200E"),
+            "تاریخ در فایل Word با نویسهٔ LRM محافظت شد (در متن فارسی برعکس نمی‌شود)");
         Ok(DocText(out2.Path).Contains("تاریخ: " + today) && out2.LetterNumber is null, "فایل «بدون پر کردن» که {{تاریخ}} دارد هم پر شد (بی‌شماره)");
     }
 
@@ -645,6 +647,6 @@ VALUES ('گواهی آزمایشی', 'test-certificate.docx', 1, 1, @now); SELEC
     public static string DocText(string path)
     {
         using var doc = WordprocessingDocument.Open(path, false);
-        return doc.MainDocumentPart!.Document.Body!.InnerText;
+        return doc.MainDocumentPart!.Document.Body!.InnerText.Replace("\u200E", "");
     }
 }
