@@ -17,6 +17,7 @@
     [StationC] PASS  تاریخ در سربرگ پر شد
     [StationC] PASS  هیچ {{...}} پرنشده‌ای نماند
     [StationC] PASS  قالب‌بندی متن کنار فیلد (پررنگ) دست نخورد
+    [StationC] PASS  تاریخ در فایل Word با نویسهٔ LRM محافظت شد (در متن فارسی برعکس نمی‌شود)
     [StationC] PASS  فایل «بدون پر کردن» که {{تاریخ}} دارد هم پر شد (بی‌شماره)
     [StationC] mode=Standalone station=- db=C:\qa-work\StationC\Data\certdb.sqlite
     [StationC] PASS  ۸ کارگاه پیش‌فرض ساخته شد (8)
@@ -165,7 +166,7 @@ PASS  آمار غذای ثبت‌شده در قطع شبکه منتقل شد و 
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
     [StationA] PASS  برنامه در حالت وصل باز شد
     [StationA] PASS  شمارهٔ عادی پیش از قطع: 1405/00019
-    [StationA] PASS  بلافاصله پس از قطع، کار ادامه پیدا کرد (0.1 ثانیه): 001-1405/00010
+    [StationA] PASS  بلافاصله پس از قطع، کار ادامه پیدا کرد (0.2 ثانیه): 001-1405/00010
     [StationA] PASS  برنامه خودش به حالت قطع شبکه رفت
     junction created: C:\qa-work\linkA (exit 0)
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
@@ -212,7 +213,7 @@ PASS  شش دستهٔ همگام‌سازی ثبت شده (واقعی: 6)
 PASS  شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده (10)
 PASS  دو سیستم با شمارهٔ ۱ و ۲ ثبت شده‌اند
 PASS  سابقهٔ پذیرش حالت قطع شبکه منتقل شده (1)
-PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261221-064553_سارا رضایی
+PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261221-085151_سارا رضایی
 PASS  فایل پذیرش دارای {{شماره_نامه}} شمارهٔ رسمی گرفته و در سوابق نامه‌ها ثبت شده
 PASS  شمارهٔ رسمی داخل خود فایل پذیرش نوشته شده (001-1405/00005)
 PASS  نامهٔ قالب‌دار حالت قطع شبکه منتقل شده
