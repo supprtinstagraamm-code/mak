@@ -155,6 +155,11 @@ static class Orchestrator
                     $"آمار غذای ثبت‌شده در قطع شبکه منتقل شد و آمار سیستم دیگر هم ماند ({Sum("1404/10/05")} و {Sum("1404/10/06")})");
             }
 
+            Log("== 10b) قطع شبکه وسط کار (برنامه باز است): رفتن فوری به حالت قطع شبکه، بدون هنگ");
+            RunChild(rootA, "fast-failover", linkA);
+            Junction(linkA, share, true);
+            RunChild(rootA, "sync");
+
             Log("== 11) بررسی نهایی دیتابیس مشترک");
             Verify(Path.Combine(share, "Data", "certdb.sqlite"), share);
         }
@@ -193,13 +198,13 @@ static class Orchestrator
             $"شماره‌های عادی پیوسته و بدون فاصله‌اند (۱ تا {normal.Count})");
 
         var offline = rows.Where(r => r.OfflineStation is not null).ToList();
-        Check(offline.Count == 9, $"همهٔ نامه‌های حالت قطع شبکه منتقل شده‌اند ({offline.Count} از ۹)");
+        Check(offline.Count == 10, $"همهٔ نامه‌های حالت قطع شبکه منتقل شده‌اند ({offline.Count} از ۱۰)");
         Check(offline.All(r => r.LetterNumber.StartsWith("001-")), "همهٔ شماره‌های حالت قطع شبکهٔ الف پیش‌شمارهٔ 001- دارند");
         var seqs = offline.Select(r => int.Parse(r.LetterNumber.Split('/').Last())).OrderBy(x => x).ToList();
         Check(seqs.SequenceEqual(Enumerable.Range(1, offline.Count)), "شمارندهٔ اضطراری الف بین دو قطعی ادامه پیدا کرده (۱، ۲، ۳ ...)");
 
         var batches = c.ExecuteScalar<long>("SELECT COUNT(*) FROM SyncBatches;");
-        Check(batches == 5, $"پنج دستهٔ همگام‌سازی ثبت شده (واقعی: {batches})");
+        Check(batches == 6, $"شش دستهٔ همگام‌سازی ثبت شده (واقعی: {batches})");
         var seq = c.ExecuteScalar<long>("SELECT LastSerial FROM OfflineSequences WHERE StationId = 1;");
         Check(seq == offline.Count, $"شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده ({seq})");
 
@@ -335,6 +340,29 @@ static class Child
                     Ok(DataLocation.IsOffline, "با قطع پوشهٔ مشترک، برنامه خودکار در حالت قطع شبکه باز شد");
                     var r = await Get<ILetterIssueService>().IssueManualNumberAsync("auto-offline", "QA");
                     Ok(r.IsSuccess && r.Value.LetterNumber.StartsWith("001-"), "صدور در قطع خودکار: " + (r.IsSuccess ? r.Value.LetterNumber : r.Error));
+                    break;
+                }
+                case "fast-failover":
+                {
+                    Ok(DataLocation.Mode == DataMode.SharedOnline, "برنامه در حالت وصل باز شد");
+                    var before = await Get<ILetterIssueService>().IssueManualNumberAsync("before-cut", "QA");
+                    Ok(before.IsSuccess && !before.Value.LetterNumber.Contains('-'), "شمارهٔ عادی پیش از قطع: " + (before.IsSuccess ? before.Value.LetterNumber : before.Error));
+
+                    // قطع شبکه در حالی که برنامه باز است
+                    using (var p = Process.Start(new ProcessStartInfo("cmd.exe", $"/c rmdir \"{a[1]}\"") { UseShellExecute = false })!)
+                        p.WaitForExit();
+
+                    var sw = Stopwatch.StartNew();
+                    CertificateAutomation.Domain.Common.Result<ManualNumberResult>? r = null;
+                    for (var attempt = 0; attempt < 3 && r is not { IsSuccess: true }; attempt++)
+                    {
+                        try { r = await Get<ILetterIssueService>().IssueManualNumberAsync("fast-failover", "QA"); }
+                        catch (Exception ex) { Console.WriteLine("    تلاش " + (attempt + 1) + ": " + ex.Message.Split('\n')[0]); await Task.Delay(1000); }
+                    }
+                    sw.Stop();
+                    Ok(r is { IsSuccess: true } && r.Value.LetterNumber.StartsWith("001-") && sw.Elapsed < TimeSpan.FromSeconds(15),
+                        $"بلافاصله پس از قطع، کار ادامه پیدا کرد ({sw.Elapsed.TotalSeconds:0.0} ثانیه): " + (r is { IsSuccess: true } ? r.Value.LetterNumber : r?.Error));
+                    Ok(DataLocation.IsOffline, "برنامه خودش به حالت قطع شبکه رفت");
                     break;
                 }
                 case "sync":
