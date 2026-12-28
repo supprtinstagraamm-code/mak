@@ -7,8 +7,8 @@
     [StationC] mode=Standalone station=- db=C:\qa-work\StationC\Data\certdb.sqlite
     [StationC] PASS  افزودن فایل‌های آزمون
     [StationC] PASS  ساخت پذیرش آزمون:
-    [StationC] tricky body: شماره: 1405/00002 پایانتاریخ: 1405/09/30نام: مریمفامیل: احمدیش۲: 1405/00002 ت۲: 1405/09/30 ت۳: 1405/09/30 ت۴: 1405/09/30
-    [StationC] tricky header: سربرگ 1405/09/30
+    [StationC] tricky body: شماره: 1405/00002 پایانتاریخ: 1405/10/07نام: مریمفامیل: احمدیش۲: 1405/00002 ت۲: 1405/10/07 ت۳: 1405/10/07 ت۴: 1405/10/07
+    [StationC] tricky header: سربرگ 1405/10/07
     [StationC] PASS  شمارهٔ نامه در فیلد چند تکه‌ای نوشته شد (1405/00002)
     [StationC] PASS  تاریخ داخل پیوند (Hyperlink) پر شد
     [StationC] PASS  فیلد داخل کنترل محتوا (Content Control) پر شد
@@ -53,13 +53,48 @@
     [StationC] PASS  فایل مرجع: تاریخ‌ها نوشته شد و تاریخ فرمولی برگه‌های دیگر ماند
     [StationC] PASS  فایل مرجع: ساختار معتبر (1 خطا؛ اصل 1)
     [StationC] PASS  فایل الگو تغییری نکرد
+    [StationC] mode=Standalone station=- db=C:\qa-work\StationC\Data\certdb.sqlite
+    [StationC] PASS  ۷ تا ۸ بهمن = ۲ روز (هر دو روز حساب می‌شود)
+    [StationC] PASS  مأموریت یک‌روزه = ۱ روز
+    [StationC] PASS  بازهٔ بین دو سال درست شمرده می‌شود (4)
+    [StationC] PASS  پایان قبل از شروع = نامعتبر
+    [StationC] PASS  عدد به حروف (بیست و یک، یکصد و بیست)
+    [StationC] PASS  ۳۱ استان (31)
+    [StationC] PASS  شهرهای اصلی موجود است (470 شهر)
+    [StationC] PASS  قالب پیش‌فرض حکم مأموریت ساخته شد: حکم مأموریت.docx
+    [StationC] PASS  ساختار قالب پیش‌فرض معتبر است (0 خطا)
+    [StationC] PASS  ذخیرهٔ کارگاه‌ها و رؤسا
+    [StationC] PASS  فیلدهای اضافهٔ قالب: «نوع عضویت» در فرم می‌آید، «شماره شناسنامه» از اطلاعات فرد پر می‌شود: نوع_عضویت
+    [StationC] PASS  ورودی نادرست رد شد: «تاریخ پایان نباید قبل از تاریخ شروع باشد.» / «وسیلهٔ مسافرت (زمینی، هوایی یا دریایی) را تیک بزنید.» / «پلاک ناقص است: دو رقم، حرف، سه رقم و دو رقم «ایران» را کامل وارد کنید (یا همه را خالی بگذارید).»
+    [StationC] PASS  پیش‌نمایش ساخته شد و شماره‌ای مصرف نشد
+    [StationC] PASS  صدور حکم: 1405/00003
+    [StationC]     text: بسمه تعالیتاریخ: 1405/10/07شماره: 1405/00003حکم مأموریتبه موجب این حکم به برادر رضا احمدی فرزند محمددارای شماره شناسنامه 1234 نوع عضویت قراردادی مأموریت داده می‌شود به مدت ۲/ دو روز از تاریخ ۱۴۰۴/۱۱/۰۷ لغایت ۱۴۰۴/۱۱/۰۸به منظور: بازدید از پروژهبه مقصد: بندرعباس به عسلویه و بالعکسعزیمت نموده و پس از مراجعت گزارش کار خود را به مسئول ذیربط ارائه نماید.همراهان: علی محمدیوسیله مسافرت:   زمینی ■      هوایی □      دریایی □شماره پلاک: ایران ۶۷  ۳۴۵ ب ۱۲توضیحات: ریاست کارگاه پردیس ۲حسن زرگری نسب
+    [StationC] PASS  نام و نام پدر در حکم
+    [StationC] PASS  شماره شناسنامه از ستون اضافی
+    [StationC] PASS  فیلد اضافهٔ واردشده (نوع عضویت)
+    [StationC] PASS  از تاریخ و تا تاریخ
+    [StationC] PASS  مدت با عدد و حروف (۲/ دو)
+    [StationC] PASS  مسیر رفت و برگشت
+    [StationC] PASS  تیک وسیلهٔ مسافرت
+    [StationC] PASS  پلاک در حکم
+    [StationC] PASS  ریاست کارگاه و نام رئیس
+    [StationC] PASS  شمارهٔ رسمی داخل فایل
+    [StationC] PASS  هیچ فیلد پر‌نشده‌ای در فایل نمانده
+    [StationC] PASS  ساختار فایل صادرشده معتبر است
+    [StationC] PASS  در سوابق نامه‌ها ثبت شد: مأموریت: بندرعباس به عسلویه و بالعکس
+    [StationC] PASS  سابقهٔ مأموریت ثبت شد (روز=2، پلاک=12|ب|345|67)
+    [StationC] PASS  چاپ دوباره از سوابق نامه‌ها همان فایل حکم را برمی‌گرداند
+    [StationC] PASS  صدور حکم هوایی بدون کارگاه
+    [StationC] PASS  هوایی: بدون پلاک، بدون «و بالعکس»، بدون رئیس
+    [StationC] PASS  پرکاربردهای اخیر (مبدأ، مقصد، منظور، پلاک)
+    [StationC] PASS  جستجوی سوابق (1، 1، 1)
 PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کار می‌کند
 == 1) سیستم الف مستقل: داده‌های اولیه + آزمون باگ شمارهٔ پیش‌نمایش
     [StationA] mode=Standalone station=- db=C:\qa-work\StationA\Data\certdb.sqlite
     [StationA] PASS  پیش‌نمایش شمارهٔ بعدی را نشان می‌دهد: 1405/00001
     [StationA] PASS  فیلد شمارهٔ نامه سیستمی (غیرقابل ویرایش) است
     [StationA] PASS  صدور نامهٔ قالب‌دار: 1405/00001
-    [StationA] PASS  شمارهٔ واقعی داخل خود نامه نوشته شده (نه متن پیش‌نمایش): گواهی — شمارهٔ نامه: 1405/00001 — مریم اکبری — تاریخ: 1405/09/30
+    [StationA] PASS  شمارهٔ واقعی داخل خود نامه نوشته شده (نه متن پیش‌نمایش): گواهی — شمارهٔ نامه: 1405/00001 — مریم اکبری — تاریخ: 1405/10/07
     [StationA] PASS  ثبت دستی شماره در حالت مستقل: 1405/00002
 == 2) اتصال الف (اولین سیستم، انتقال داده) و ب (پیوستن)
     [StationA] mode=Standalone station=- db=C:\qa-work\StationA\Data\certdb.sqlite
@@ -92,12 +127,16 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     [StationA] PASS  ثبت شماره در قطع شبکه: 001-1405/00002
     [StationA] PASS  ثبت شماره در قطع شبکه: 001-1405/00003
     [StationA] PASS  صدور نامهٔ قالب‌دار در قطع شبکه: 001-1405/00004
-    [StationA] PASS  شمارهٔ با پیش‌شماره داخل نامه نوشته شده: گواهی — شمارهٔ نامه: 001-1405/00004 — مریم اکبری — تاریخ: 1405/09/30
+    [StationA] PASS  شمارهٔ با پیش‌شماره داخل نامه نوشته شده: گواهی — شمارهٔ نامه: 001-1405/00004 — مریم اکبری — تاریخ: 1405/10/07
     [StationA] print job recorded offline
     [StationA] PASS  پذیرش در قطع شبکه، فایل دارای شماره شمارهٔ اضطراری گرفت: 001-1405/00005 |
     [StationA] PASS  تغییر تنظیمات در قطع شبکه با پیام روشن رد شد
     [StationA] PASS  چاپگر (تنظیم مخصوص همین سیستم) در قطع شبکه هم قابل تغییر است
     [StationA] PASS  تعداد موارد منتظر انتقال نمایش داده می‌شود (6)
+    [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
+    [StationA] PASS  حالت قطع شبکه
+    [StationA] PASS  صدور حکم مأموریت در حالت قطع شبکه: 001-1405/00006 C:\qa-work\StationA\OfflineOutput\مأموریت\1405-10\001-1405-00006 - مأموریت مریم اکبری - کیش.docx
+    [StationA] PASS  تغییر فهرست کارگاه‌ها در حالت قطع شبکه ممنوع است
 == 6) ب همچنان متصل: ادامهٔ شماره‌های عادی
     [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
     [StationB] PASS  ثبت شماره: 1405/00011
@@ -105,7 +144,7 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
 == 7) وصل شدن دوباره و همگام‌سازی الف
     junction created: C:\qa-work\linkA (exit 0)
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
-    [StationA] PASS  همگام‌سازی: 5 نامه، 1 پذیرش، 1 چاپ، 2 فایل؛ 001-1405/00001، 001-1405/00002، 001-1405/00003، 001-1405/00004، 001-1405/00005
+    [StationA] PASS  همگام‌سازی: 6 نامه، 1 پذیرش، 1 چاپ، 3 فایل؛ 001-1405/00001، 001-1405/00002، 001-1405/00003، 001-1405/00004، 001-1405/00005، 001-1405/00006
     [StationA] PASS  پس از همگام‌سازی به حالت متصل برگشت
     [StationA] PASS  اولین شمارهٔ پس از اتصال، شمارهٔ عادی است: 1405/00013
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
@@ -116,17 +155,17 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     junction removed: C:\qa-work\linkA (exit 0)
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
     [StationA] PASS  با قطع پوشهٔ مشترک، برنامه خودکار در حالت قطع شبکه باز شد
-    [StationA] PASS  صدور در قطع خودکار: 001-1405/00006
+    [StationA] PASS  صدور در قطع خودکار: 001-1405/00007
     junction created: C:\qa-work\linkA (exit 0)
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
-    [StationA] PASS  همگام‌سازی: 1 نامه، 0 پذیرش، 0 چاپ، 0 فایل؛ 001-1405/00006
+    [StationA] PASS  همگام‌سازی: 1 نامه، 0 پذیرش، 0 چاپ، 0 فایل؛ 001-1405/00007
     [StationA] PASS  پس از همگام‌سازی به حالت متصل برگشت
     [StationA] PASS  اولین شمارهٔ پس از اتصال، شمارهٔ عادی است: 1405/00015
 == 9) قطع وسط همگام‌سازی شبیه‌سازی: اجرای دوبارهٔ دسته‌ای که قبلاً ثبت شده
     junction removed: C:\qa-work\linkA (exit 0)
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
     [StationA] PASS  با قطع پوشهٔ مشترک، برنامه خودکار در حالت قطع شبکه باز شد
-    [StationA] PASS  صدور در قطع خودکار: 001-1405/00007
+    [StationA] PASS  صدور در قطع خودکار: 001-1405/00008
     junction created: C:\qa-work\linkA (exit 0)
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
     [StationA] PASS  همگام‌سازی پیش از خرابی
@@ -139,7 +178,7 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     junction removed: C:\qa-work\linkA (exit 0)
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
     [StationA] PASS  با قطع پوشهٔ مشترک، برنامه خودکار در حالت قطع شبکه باز شد
-    [StationA] PASS  صدور در قطع خودکار: 001-1405/00008
+    [StationA] PASS  صدور در قطع خودکار: 001-1405/00009
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
     [StationA] PASS  ثبت آمار غذای 1404/10/05 (Offline): ok
     junction created: C:\qa-work\linkA (exit 0)
@@ -148,29 +187,29 @@ PASS  دیتابیس v4 به v5 ارتقا یافت و صدور شماره کا�
     [StationB] mode=SharedOnline station=2 db=C:\qa-work\share\Data\certdb.sqlite
     [StationB] PASS  ثبت شماره: 1405/00017
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
-    [StationA] PASS  همگام‌سازی: 001-1405/00008
-    [StationA] STALE-NUMBER=001-1405/00008
+    [StationA] PASS  همگام‌سازی: 001-1405/00009
+    [StationA] STALE-NUMBER=001-1405/00009
     junction removed: C:\qa-work\linkA (exit 0)
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
     [StationA] PASS  روی کپی محلیِ تازه‌نشده در حالت قطع شبکه باز شد
-    [StationA] PASS  صدور روی کپی محلیِ تازه‌نشده (حصار قبلی برداشته شد): 001-1405/00009
-    [StationA] printed old letter 001-1405/00008 (replica id 23)
+    [StationA] PASS  صدور روی کپی محلیِ تازه‌نشده (حصار قبلی برداشته شد): 001-1405/00010
+    [StationA] printed old letter 001-1405/00009 (replica id 24)
     junction created: C:\qa-work\linkA (exit 0)
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
-    [StationA] PASS  همگام‌سازی: 1 نامه، 0 پذیرش، 1 چاپ، 0 فایل؛ 001-1405/00009
+    [StationA] PASS  همگام‌سازی: 1 نامه، 0 پذیرش، 1 چاپ، 0 فایل؛ 001-1405/00010
     [StationA] PASS  پس از همگام‌سازی به حالت متصل برگشت
     [StationA] PASS  اولین شمارهٔ پس از اتصال، شمارهٔ عادی است: 1405/00018
-PASS  چاپ ثبت‌شده روی کپی محلیِ تازه‌نشده به نامهٔ درست رسید (001-1405/00008: 1؛ نامهٔ دیگر: 0)
+PASS  چاپ ثبت‌شده روی کپی محلیِ تازه‌نشده به نامهٔ درست رسید (001-1405/00009: 1؛ نامهٔ دیگر: 0)
 PASS  آمار غذای ثبت‌شده در قطع شبکه منتقل شد و آمار سیستم دیگر هم ماند (88 و 176)
 == 10b) قطع شبکه وسط کار (برنامه باز است): رفتن فوری به حالت قطع شبکه، بدون هنگ
     [StationA] mode=SharedOnline station=1 db=C:\qa-work\linkA\Data\certdb.sqlite
     [StationA] PASS  برنامه در حالت وصل باز شد
     [StationA] PASS  شمارهٔ عادی پیش از قطع: 1405/00019
-    [StationA] PASS  بلافاصله پس از قطع، کار ادامه پیدا کرد (0.2 ثانیه): 001-1405/00010
+    [StationA] PASS  بلافاصله پس از قطع، کار ادامه پیدا کرد (0.2 ثانیه): 001-1405/00011
     [StationA] PASS  برنامه خودش به حالت قطع شبکه رفت
     junction created: C:\qa-work\linkA (exit 0)
     [StationA] mode=Offline station=1 db=C:\qa-work\StationA\Replica\certdb.sqlite
-    [StationA] PASS  همگام‌سازی: 1 نامه، 0 پذیرش، 0 چاپ، 0 فایل؛ 001-1405/00010
+    [StationA] PASS  همگام‌سازی: 1 نامه، 0 پذیرش، 0 چاپ، 0 فایل؛ 001-1405/00011
     [StationA] PASS  پس از همگام‌سازی به حالت متصل برگشت
     [StationA] PASS  اولین شمارهٔ پس از اتصال، شمارهٔ عادی است: 1405/00020
 == 11) بررسی نهایی دیتابیس مشترک
@@ -191,35 +230,39 @@ PASS  آمار غذای ثبت‌شده در قطع شبکه منتقل شد و 
     letter #15: 001-1405/00003  serial=-1000003 offline=1  [ثبت دستی شماره]
     letter #16: 001-1405/00004  serial=-1000004 offline=1  [گواهی آزمایشی]
     letter #17: 001-1405/00005  serial=-1000005 offline=1  [پذیرش: onboarding-form]
-    letter #18: 1405/00013  serial=13 offline=-  [ثبت دستی شماره]
-    letter #19: 1405/00014  serial=14 offline=-  [ثبت دستی شماره]
-    letter #20: 001-1405/00006  serial=-1000006 offline=1  [ثبت دستی شماره]
-    letter #21: 1405/00015  serial=15 offline=-  [ثبت دستی شماره]
-    letter #22: 001-1405/00007  serial=-1000007 offline=1  [ثبت دستی شماره]
-    letter #23: 1405/00016  serial=16 offline=-  [ثبت دستی شماره]
-    letter #24: 1405/00017  serial=17 offline=-  [ثبت دستی شماره]
-    letter #25: 001-1405/00008  serial=-1000008 offline=1  [ثبت دستی شماره]
+    letter #18: 001-1405/00006  serial=-1000006 offline=1  [مأموریت: قشم به کیش و بالعکس]
+    letter #19: 1405/00013  serial=13 offline=-  [ثبت دستی شماره]
+    letter #20: 1405/00014  serial=14 offline=-  [ثبت دستی شماره]
+    letter #21: 001-1405/00007  serial=-1000007 offline=1  [ثبت دستی شماره]
+    letter #22: 1405/00015  serial=15 offline=-  [ثبت دستی شماره]
+    letter #23: 001-1405/00008  serial=-1000008 offline=1  [ثبت دستی شماره]
+    letter #24: 1405/00016  serial=16 offline=-  [ثبت دستی شماره]
+    letter #25: 1405/00017  serial=17 offline=-  [ثبت دستی شماره]
     letter #26: 001-1405/00009  serial=-1000009 offline=1  [ثبت دستی شماره]
-    letter #27: 1405/00018  serial=18 offline=-  [ثبت دستی شماره]
-    letter #28: 1405/00019  serial=19 offline=-  [ثبت دستی شماره]
-    letter #29: 001-1405/00010  serial=-1000010 offline=1  [ثبت دستی شماره]
-    letter #30: 1405/00020  serial=20 offline=-  [ثبت دستی شماره]
+    letter #27: 001-1405/00010  serial=-1000010 offline=1  [ثبت دستی شماره]
+    letter #28: 1405/00018  serial=18 offline=-  [ثبت دستی شماره]
+    letter #29: 1405/00019  serial=19 offline=-  [ثبت دستی شماره]
+    letter #30: 001-1405/00011  serial=-1000011 offline=1  [ثبت دستی شماره]
+    letter #31: 1405/00020  serial=20 offline=-  [ثبت دستی شماره]
 PASS  هیچ شمارهٔ تکراری در دیتابیس مشترک نیست
 PASS  شماره‌های عادی پیوسته و بدون فاصله‌اند (۱ تا 20)
-PASS  همهٔ نامه‌های حالت قطع شبکه منتقل شده‌اند (10 از ۱۰)
+PASS  همهٔ نامه‌های حالت قطع شبکه (با حکم مأموریت) منتقل شده‌اند (11 از ۱۱)
 PASS  همهٔ شماره‌های حالت قطع شبکهٔ الف پیش‌شمارهٔ 001- دارند
 PASS  شمارندهٔ اضطراری الف بین دو قطعی ادامه پیدا کرده (۱، ۲، ۳ ...)
 PASS  شش دستهٔ همگام‌سازی ثبت شده (واقعی: 6)
-PASS  شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده (10)
+PASS  شمارندهٔ اضطراری الف در پوشهٔ مشترک ذخیره شده (11)
 PASS  دو سیستم با شمارهٔ ۱ و ۲ ثبت شده‌اند
 PASS  سابقهٔ پذیرش حالت قطع شبکه منتقل شده (1)
-PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261221-085151_سارا رضایی
+PASS  پوشهٔ پذیرش به خروجی مشترک منتقل شده و مسیرش اصلاح شده: C:\qa-work\linkA\Output\Onboarding\20261228-110625_سارا رضایی
 PASS  فایل پذیرش دارای {{شماره_نامه}} شمارهٔ رسمی گرفته و در سوابق نامه‌ها ثبت شده
 PASS  شمارهٔ رسمی داخل خود فایل پذیرش نوشته شده (001-1405/00005)
 PASS  نامهٔ قالب‌دار حالت قطع شبکه منتقل شده
 PASS  فایل Word نامهٔ حالت قطع شبکه در خروجی مشترک کپی شده
 PASS  سابقهٔ چاپ حالت قطع شبکه به نامهٔ درست وصل شده (چاپ=1، سابقه=1)
-PASS  گزارش فعالیت‌های حالت قطع شبکه منتقل شده (10)
+PASS  گزارش فعالیت‌های حالت قطع شبکه منتقل شده (11)
+PASS  حکم مأموریت حالت قطع شبکه منتقل شد (1)
+PASS  حکم مأموریت به نامهٔ درست وصل است (001-1405/00006 / 001-1405/00006)
+PASS  فایل حکم به خروجی مشترک منتقل شد و مسیرش اصلاح شد: C:\qa-work\linkA\Output\مأموریت\1405-10\001-1405-00006 - مأموریت مریم اکبری - کیش.docx
 PASS  سلامت فایل دیتابیس مشترک (integrity_check)
 PASS  حالت ژورنال دیتابیس مشترک برای شبکه مناسب است (delete)
 RESULT: ALL PASSED
