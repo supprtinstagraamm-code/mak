@@ -137,7 +137,7 @@
                                         <DataGrid ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}"
                                                   AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                                                   SelectionMode="Single" GridLinesVisibility="Horizontal" Background="Transparent"
-                                                  BorderThickness="0" RowHeight="30" FontSize="12" Height="150"
+                                                  BorderThickness="0" RowHeight="30" FontSize="12" Height="128"
                                                   HorizontalGridLinesBrush="{DynamicResource BorderBrushSoft}">
                                             <DataGrid.Columns>
                                                 <DataGridTextColumn Header="نام و نام خانوادگی" Width="*" Binding="{Binding FullName}" />
