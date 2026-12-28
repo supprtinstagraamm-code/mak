@@ -17,14 +17,14 @@ internal static class ReplicaManager
 {
     /// <summary>جدول‌هایی که ردیف‌های جدیدشان در حالت اضطراری ثبت و بعداً منتقل می‌شوند.</summary>
     public static readonly string[] TrackedTables =
-        { "Letters", "PrintJobs", "OnboardingRecords", "AuditLog", "ReminderCompletions" };
+        { "Letters", "PrintJobs", "OnboardingRecords", "AuditLog", "ReminderCompletions", "Missions" };
 
     /// <summary>جدول‌هایی که در حالت اضطراری فقط‌خواندنی‌اند (تغییرشان بعداً قابل ادغام نیست).</summary>
     private static readonly string[] LockedTables =
     {
         "Settings", "Employees", "ColumnMappings", "LetterTemplates", "TemplatePlaceholders",
         "NumberSequences", "AppUsers", "OnboardingGroups", "OnboardingFiles", "OnboardingGroupFiles",
-        "Reminders", "Stations", "SyncBatches", "KitchenWorkshops"
+        "Reminders", "Stations", "SyncBatches", "KitchenWorkshops", "MissionWorkshops"
     };
 
     /// <summary>
@@ -203,6 +203,7 @@ internal static class ReplicaManager
             // حصار پایان جلسهٔ قبل هنوز رویش است؛ برداشته می‌شود تا کار ادامه پیدا کند. ردیف‌های جلسهٔ قبل
             // زیر Watermark جدید قرار می‌گیرند و دوباره منتقل نمی‌شوند.
             db.Execute(DropFenceTriggersSql(), transaction: tx);
+            DbInitializer.EnsureMissionSchema(db, tx);
 
             foreach (var table in TrackedTables)
                 session.Watermarks[table] = db.ExecuteScalar<long?>($"SELECT MAX(Id) FROM {table};", transaction: tx) ?? 0;

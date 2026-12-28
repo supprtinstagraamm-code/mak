@@ -22,6 +22,9 @@ public class LetterIssueService : ILetterIssueService
     /// <summary>پیشوند عنوان نامه‌هایی که از بخش «پذیرش نیروی جدید» شماره گرفته‌اند.</summary>
     public const string OnboardingTitlePrefix = "پذیرش: ";
 
+    /// <summary>پیشوند عنوان نامه‌هایی که از بخش «مأموریت» شماره گرفته‌اند.</summary>
+    public const string MissionTitlePrefix = "مأموریت: ";
+
     private readonly INumberGenerator _numbers;
     private readonly ISqliteConnectionFactory _factory;
     private readonly IEmployeeRepository _employees;
@@ -332,6 +335,16 @@ FROM Letters WHERE Id = @letterId AND IsDeleted = 0;", new { letterId });
 
         if (letter is null)
             return Result.Failure<IssuedLetterResult>("نامهٔ موردنظر یافت نشد یا حذف شده است.");
+
+        // حکم مأموریت: فایل همان حکم صادرشده دوباره چاپ می‌شود (شماره و تاریخ عوض نمی‌شود).
+        if (letter.TemplateId is null && (letter.SnapTemplateTitle ?? string.Empty).StartsWith(MissionTitlePrefix, StringComparison.Ordinal))
+        {
+            var path = db.ExecuteScalar<string?>("SELECT ArchivePdfPath FROM Letters WHERE Id = @letterId;", new { letterId });
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                return Result.Failure<IssuedLetterResult>(
+                    "فایل این حکم مأموریت پیدا نشد." + (string.IsNullOrWhiteSpace(path) ? string.Empty : "\n\nمسیر:\n" + path));
+            return Result.Success(new IssuedLetterResult { Letter = letter, GeneratedDocxPath = path });
+        }
 
         if (letter.TemplateId is null && (letter.SnapTemplateTitle ?? string.Empty).StartsWith(OnboardingTitlePrefix, StringComparison.Ordinal))
         {

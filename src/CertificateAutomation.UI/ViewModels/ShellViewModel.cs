@@ -27,6 +27,7 @@ public partial class ShellViewModel : ObservableObject
     private readonly IReminderService _reminderService;
     private readonly OnboardingViewModel _onboarding;
     private readonly KitchenViewModel _kitchen;
+    private readonly MissionViewModel _mission;
     private readonly ISharedDataService _sharing;
 
     public ShellViewModel(
@@ -44,6 +45,7 @@ public partial class ShellViewModel : ObservableObject
         IReminderService reminderService,
         OnboardingViewModel onboarding,
         KitchenViewModel kitchen,
+        MissionViewModel mission,
         ISharedDataService sharing)
     {
         _sharing = sharing;
@@ -61,6 +63,7 @@ public partial class ShellViewModel : ObservableObject
         _reminderService = reminderService;
         _onboarding = onboarding;
         _kitchen = kitchen;
+        _mission = mission;
 
         // وقتی مدیر تنظیمات (از جمله لوگو) را ذخیره کرد، نوار کناری فوری به‌روز شود.
         _settingsPage.OnSettingsSaved = RefreshHeader;
@@ -128,13 +131,14 @@ public partial class ShellViewModel : ObservableObject
         RefreshHeader();
         await CurrentPage.OnNavigatedToAsync();
 
-        if (report.LetterCount + report.OnboardingCount + report.PrintCount + report.KitchenDayCount == 0) return;
+        if (report.LetterCount + report.OnboardingCount + report.PrintCount + report.KitchenDayCount + report.MissionCount == 0) return;
 
         var msg = "ارتباط با پوشهٔ مشترک برقرار شد و کارهای زمان قطع شبکه منتقل شد:\n\n" +
                   $"• نامه و شمارهٔ ثبت‌شده: {Fa(report.LetterCount.ToString())}\n" +
                   $"• پذیرش نیروی جدید: {Fa(report.OnboardingCount.ToString())}\n" +
                   $"• سابقهٔ چاپ: {Fa(report.PrintCount.ToString())}\n" +
                   $"• روزهای آمار غذا (آشپزخانه): {Fa(report.KitchenDayCount.ToString())}\n" +
+                  $"• حکم مأموریت: {Fa(report.MissionCount.ToString())}\n" +
                   $"• فایل خروجی کپی‌شده: {Fa(report.FileCount.ToString())}";
 
         if (report.Numbers.Count > 0)
@@ -194,7 +198,7 @@ public partial class ShellViewModel : ObservableObject
 
     public bool HasDeveloperText => DeveloperText.Length > 0;
 
-    public string AppVersion => "نسخه ۱٫۳٫۳";
+    public string AppVersion => "نسخه ۱٫۴٫۰";
 
     /// <summary>تاریخ شمسی امروز برای نمایش در نوار بالا.</summary>
     public string TodayText => CertificateAutomation.Domain.Common.PersianDate.ToPersianDigits(
@@ -290,6 +294,7 @@ public partial class ShellViewModel : ObservableObject
             "reminders" => _reminders,
             "onboarding" => _onboarding,
             "kitchen" => _kitchen,
+            "mission" => _mission,
             "settings" => _settingsPage,
             _ => _dashboard
         };

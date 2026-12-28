@@ -350,6 +350,25 @@ VALUES (@Day, @WorkshopName, @OldValues, @NewValues, @ChangedAtUtc, @ChangedBy);
             report.OnboardingCount++;
         }
 
+        // ---- حکم‌های مأموریت (شناسهٔ نامه به شناسهٔ پوشهٔ مشترک و مسیر فایل به خروجی مشترک برگردانده می‌شود)
+        if (sh.ExecuteScalar<long>("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='Missions';", transaction: shTx) > 0)
+        {
+            var missionCols = Cols("Missions");
+            foreach (IDictionary<string, object?> row in rep.Query($"SELECT * FROM Missions WHERE Id > {W("Missions")} ORDER BY Id;", transaction: repTx))
+            {
+                var values = new Dictionary<string, object?>(row, StringComparer.OrdinalIgnoreCase);
+                values.Remove("Id");
+                if (values.GetValueOrDefault("LetterId") is { } lid)
+                {
+                    var id = Convert.ToInt64(lid);
+                    values["LetterId"] = letterMap.TryGetValue(id, out var nl) ? nl : SharedLetterIdFor(id);
+                }
+                values["DocPath"] = NullIfEmpty(rewrite(values.GetValueOrDefault("DocPath") as string));
+                Insert(sh, shTx, "Missions", values, missionCols);
+                report.MissionCount++;
+            }
+        }
+
         // ---- گزارش فعالیت‌ها
         var auditCols = Cols("AuditLog");
         foreach (IDictionary<string, object?> row in rep.Query($"SELECT * FROM AuditLog WHERE Id > {W("AuditLog")} ORDER BY Id;", transaction: repTx))

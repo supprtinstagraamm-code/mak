@@ -12,7 +12,7 @@ namespace CertificateAutomation.Infrastructure.Data;
 public class DbInitializer
 {
     /// <summary>نسخه فعلی اسکیما. با هر تغییر ساختار، یک واحد افزایش می‌یابد.</summary>
-    public const int CurrentSchemaVersion = 6;
+    public const int CurrentSchemaVersion = 7;
 
     private readonly ISqliteConnectionFactory _factory;
     private readonly IPasswordHasher _hasher;
@@ -153,6 +153,12 @@ CREATE TABLE IF NOT EXISTS ReminderNotifications (
             // بخش «آشپزخانه»: کارگاه‌ها، آمار روزانهٔ غذا، سفارشات و سابقهٔ تغییرات پس از چاپ.
             ApplyKitchenSchema(db);
         }
+
+        if (fromVersion < 7)
+        {
+            // بخش «مأموریت»: کارگاه‌ها/رؤسا و سوابق حکم‌های مأموریت.
+            ApplyMissionSchema(db);
+        }
     }
 
     /// <summary>گروه‌های پیش‌فرض پذیرش؛ فقط اگر هیچ گروهی وجود نداشته باشد.</summary>
@@ -171,6 +177,53 @@ CREATE TABLE IF NOT EXISTS ReminderNotifications (
         db.Execute(OnboardingSchemaSql);
         ApplySharingSchema(db);
         ApplyKitchenSchema(db);
+        ApplyMissionSchema(db);
+    }
+
+    /// <summary>
+    /// اطمینان از وجود جدول‌های مأموریت (برای کپی محلی قدیمی‌تر هنگام شروع حالت قطع شبکه). بی‌خطر و تکرارپذیر.
+    /// </summary>
+    public static void EnsureMissionSchema(IDbConnection db, IDbTransaction? tx) => ApplyMissionSchema(db, tx);
+
+    /// <summary>نسخهٔ ۷: بخش مأموریت.</summary>
+    private static void ApplyMissionSchema(IDbConnection db, IDbTransaction? tx = null)
+    {
+        db.Execute(@"
+CREATE TABLE IF NOT EXISTS MissionWorkshops (
+    Id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name      TEXT NOT NULL,
+    HeadName  TEXT NOT NULL DEFAULT '',
+    SortOrder INTEGER NOT NULL DEFAULT 0,
+    IsActive  INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS Missions (
+    Id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    LetterId     INTEGER,
+    LetterNumber TEXT NOT NULL,
+    IssueDate    TEXT NOT NULL,
+    EmployeeId   INTEGER,
+    FullName     TEXT NOT NULL,
+    NationalId   TEXT,
+    FromDate     TEXT NOT NULL,
+    ToDate       TEXT NOT NULL,
+    Days         INTEGER NOT NULL,
+    Origin       TEXT NOT NULL,
+    Destination  TEXT NOT NULL,
+    RoundTrip    INTEGER NOT NULL DEFAULT 1,
+    Purpose      TEXT,
+    Companions   TEXT,
+    Vehicles     TEXT NOT NULL DEFAULT '',
+    Plate        TEXT,
+    WorkshopName TEXT,
+    HeadName     TEXT,
+    Notes        TEXT,
+    TemplateName TEXT,
+    DocPath      TEXT,
+    CreatedAtUtc TEXT NOT NULL,
+    CreatedBy    TEXT
+);
+CREATE INDEX IF NOT EXISTS IX_Missions_FromDate ON Missions(FromDate);", transaction: tx);
     }
 
     /// <summary>

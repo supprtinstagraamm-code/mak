@@ -59,6 +59,7 @@ public static class DependencyInjection
         services.AddTransient<IOnboardingRepository, Repositories.OnboardingRepository>();
         services.AddTransient<IOnboardingService, Services.OnboardingService>();
         services.AddTransient<IKitchenService, Services.KitchenService>();
+        services.AddTransient<IMissionService, Services.MissionService>();
         services.AddTransient<IKitchenExcelExporter, Excel.KitchenExcelExporter>();
 
         return services;
