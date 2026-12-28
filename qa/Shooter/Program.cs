@@ -198,6 +198,17 @@ foreach (var (label, file) in new[] {
             var two = Find(main, "۲ روز");
             two?.Click(); Thread.Sleep(500);
             Shot(file + "-filled", main);
+            var hdr = Find(main, "۲. تاریخ مأموریت");
+            if (hdr != null)
+            {
+                Mouse.MoveTo(hdr.GetClickablePoint()); Thread.Sleep(200);
+                Mouse.Scroll(-10); Thread.Sleep(700);
+                Shot(file + "-calendar", main);
+                var day = main.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).FirstOrDefault(t => t.Name == "۱۵" && !t.IsOffscreen);
+                var day2 = main.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).FirstOrDefault(t => t.Name == "۱۸" && !t.IsOffscreen);
+                if (day != null && day2 != null) { day.Click(); Thread.Sleep(300); Mouse.MoveTo(day2.GetClickablePoint()); Thread.Sleep(400); Shot(file + "-calendar-hover", main); day2.Click(); Thread.Sleep(500); Shot(file + "-calendar-range", main); }
+                Mouse.Scroll(-10); Thread.Sleep(500); Shot(file + "-bottom", main);
+            }
             foreach (var (tab, tag) in new[] { ("سوابق مأموریت", "history"), ("تنظیمات مأموریت", "settings") })
             {
                 var t = Find(main, tab);
