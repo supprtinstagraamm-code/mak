@@ -153,6 +153,7 @@ Step("employees-import", () =>
 });
 
 foreach (var (label, file) in new[] {
+    ("مأموریت", "mission"),
     ("آشپزخانه", "kitchen"),
     ("پذیرش نیروی جدید", "onboarding"),
     ("صدور نامه", "issue-letter"),
@@ -177,6 +178,34 @@ foreach (var (label, file) in new[] {
                 var t = Find(main, tab);
                 if (t != null) { t.Click(); Thread.Sleep(1200); DismissModals(file + "-tab"); Shot(file + "-" + (tab.StartsWith("فایل") ? "files" : "records"), main); }
             }
+        }
+        if (file == "mission")
+        {
+            var grid = main.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataGrid));
+            var row = grid?.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataItem));
+            if (row != null) { row.Click(); Thread.Sleep(800); }
+            var edits = main.FindAllDescendants(cf => cf.ByControlType(ControlType.Edit)).Where(e => !e.IsOffscreen).ToArray();
+            L($"mission edits={edits.Length}: " + string.Join(" | ", edits.Select(e => $"{e.BoundingRectangle.X},{e.BoundingRectangle.Y},{e.BoundingRectangle.Width}")));
+            // مبدأ و مقصد: دو جعبهٔ هم‌ردیف در ستون دوم (پایین‌ترین Y کوچک‌تر از ۴۰۰ بعد از جستجوی شخص)
+            var pickers = edits.Where(e => e.BoundingRectangle.Width > 120).OrderBy(e => e.BoundingRectangle.Y).ThenByDescending(e => e.BoundingRectangle.X).ToArray();
+            if (pickers.Length >= 3)
+            {
+                pickers[1].Click(); Keyboard.Type("بندرع"); Thread.Sleep(900); Shot(file + "-origin-search", main);
+                Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN); Thread.Sleep(400);
+                pickers[2].Click(); Keyboard.Type("عسل"); Thread.Sleep(900); Shot(file + "-dest-search", main);
+                Keyboard.Press(VirtualKeyShort.RETURN); Keyboard.Release(VirtualKeyShort.RETURN); Thread.Sleep(400);
+            }
+            var two = Find(main, "۲ روز");
+            two?.Click(); Thread.Sleep(500);
+            Shot(file + "-filled", main);
+            foreach (var (tab, tag) in new[] { ("سوابق مأموریت", "history"), ("تنظیمات مأموریت", "settings") })
+            {
+                var t = Find(main, tab);
+                if (t == null) { L("tab not found " + tab); continue; }
+                t.Click(); Thread.Sleep(1300); DismissModals(file + "-" + tag);
+                Shot(file + "-" + tag, main);
+            }
+            Find(main, "صدور حکم")?.Click(); Thread.Sleep(500);
         }
         if (file == "kitchen")
         {
