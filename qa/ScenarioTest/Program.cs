@@ -72,11 +72,12 @@ static class Orchestrator
             RunChild(rootC, "issue-manual", "1", "after-upgrade");
             RunChild(rootC, "onboarding-tricky", Path.Combine(work, "tricky-src"));
             RunChild(rootC, "kitchen", Path.Combine(Path.GetDirectoryName(Path.GetFullPath(reportFile))!, "kitchen"));
+            RunChild(rootC, "mission", Path.Combine(Path.GetDirectoryName(Path.GetFullPath(reportFile))!, "mission"));
             using (var c = new SqliteConnection($"Data Source={Path.Combine(rootC, "Data", "certdb.sqlite")};Pooling=False"))
             {
                 c.Open();
                 Check(c.ExecuteScalar<long>("SELECT COUNT(*) FROM pragma_table_info('Letters') WHERE name='OfflineStation';") == 1
-                      && c.ExecuteScalar<long>("SELECT Version FROM SchemaVersion;") == 6
+                      && c.ExecuteScalar<long>("SELECT Version FROM SchemaVersion;") == 7
                       && c.ExecuteScalar<long>("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('Stations','OfflineSequences','SyncBatches');") == 3,
                     "دیتابیس v4 به v5 ارتقا یافت و صدور شماره کار می‌کند");
             }
@@ -101,6 +102,7 @@ static class Orchestrator
 
             Log("== 5) الف در حالت قطع شبکه: صدور، پذیرش با شمارهٔ رسمی، نامهٔ قالب‌دار، تغییر ممنوع");
             RunChild(rootA, "offline-work");
+            RunChild(rootA, "mission-offline");
 
             Log("== 6) ب همچنان متصل: ادامهٔ شماره‌های عادی");
             RunChild(rootB, "issue-manual", "2", "online-B-during-outage");
@@ -198,7 +200,7 @@ static class Orchestrator
             $"شماره‌های عادی پیوسته و بدون فاصله‌اند (۱ تا {normal.Count})");
 
         var offline = rows.Where(r => r.OfflineStation is not null).ToList();
-        Check(offline.Count == 10, $"همهٔ نامه‌های حالت قطع شبکه منتقل شده‌اند ({offline.Count} از ۱۰)");
+        Check(offline.Count == 11, $"همهٔ نامه‌های حالت قطع شبکه (با حکم مأموریت) منتقل شده‌اند ({offline.Count} از ۱۱)");
         Check(offline.All(r => r.LetterNumber.StartsWith("001-")), "همهٔ شماره‌های حالت قطع شبکهٔ الف پیش‌شمارهٔ 001- دارند");
         var seqs = offline.Select(r => int.Parse(r.LetterNumber.Split('/').Last())).OrderBy(x => x).ToList();
         Check(seqs.SequenceEqual(Enumerable.Range(1, offline.Count)), "شمارندهٔ اضطراری الف بین دو قطعی ادامه پیدا کرده (۱، ۲، ۳ ...)");
@@ -240,6 +242,17 @@ static class Orchestrator
 
         var audit = c.ExecuteScalar<long>("SELECT COUNT(*) FROM AuditLog WHERE Details LIKE '%حالت قطع شبکه%';");
         Check(audit > 0, $"گزارش فعالیت‌های حالت قطع شبکه منتقل شده ({audit})");
+
+        var missions = c.Query<(long LetterId, string LetterNumber, string DocPath)>("SELECT LetterId, LetterNumber, DocPath FROM Missions;").ToList();
+        Check(missions.Count == 1, $"حکم مأموریت حالت قطع شبکه منتقل شد ({missions.Count})");
+        if (missions.Count == 1)
+        {
+            var ms = missions[0];
+            var ln = c.ExecuteScalar<string?>("SELECT LetterNumber FROM Letters WHERE Id = @id;", new { id = ms.LetterId });
+            Check(ln == ms.LetterNumber && ms.LetterNumber.StartsWith("001-"), $"حکم مأموریت به نامهٔ درست وصل است ({ms.LetterNumber} / {ln})");
+            Check(ms.DocPath.Contains(@"\Output\", StringComparison.OrdinalIgnoreCase) && !ms.DocPath.Contains("OfflineOutput", StringComparison.OrdinalIgnoreCase)
+                  && File.Exists(ms.DocPath), $"فایل حکم به خروجی مشترک منتقل شد و مسیرش اصلاح شد: {ms.DocPath}");
+        }
 
         var integrity = c.ExecuteScalar<string>("PRAGMA integrity_check;");
         Check(integrity == "ok", "سلامت فایل دیتابیس مشترک (integrity_check)");
@@ -298,6 +311,8 @@ static class Child
                     }
                     break;
                 }
+                case "mission": await MissionTest.Run(a[1]); break;
+                case "mission-offline": await MissionTest.Offline(); break;
                 case "kitchen":
                 {
                     await KitchenTest.Run(a[1]);
