@@ -391,6 +391,8 @@ public class MissionService : IMissionService
         Put(r.Notes?.Trim() ?? "", "توضیحات");
 
         r.Plate = plate;
+        // حکم یک نامهٔ فارسی است: همهٔ ارقام (تاریخ صدور، کد ملی، شماره شناسنامه و ...) فارسی نوشته می‌شوند.
+        foreach (var key in v.Keys.ToList()) v[key] = PersianDate.ToPersianDigits(v[key]);
         return Result.Success(new Prepared { Employee = emp, TemplatePath = path, Days = days, Vehicles = vehicles, Workshop = ws, Values = v });
     }
 
@@ -439,7 +441,7 @@ public class MissionService : IMissionService
             try
             {
                 var (allocYear, serial, number) = _allocator.AllocateSerialInTransaction(db, tx, PersianDate.CurrentYear);
-                foreach (var alias in OnboardingFieldCatalog.NumberAliases) p.Values[alias] = number;
+                foreach (var alias in OnboardingFieldCatalog.NumberAliases) p.Values[alias] = PersianDate.ToPersianDigits(number);
 
                 dest = Path.Combine(folder, SafeName($"{number} - مأموریت {emp.FullName} - {request.Destination}") + ".docx");
                 var n = 2;
