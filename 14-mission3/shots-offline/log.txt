@@ -1,0 +1,6 @@
+main title=سامانه اتوماسیون صدور گواهی bounds={X=-8,Y=-8,Width=1616,Height=868}
+shot out\shots-offline\01-dashboard.png
+shot out\shots-offline\02-offline-issue-letter.png
+shot out\shots-offline\03-offline-issue-step2.png
+shot out\shots-offline\04-offline-issue-preview.png
+shot out\shots-offline\05-offline-settings-sharing.png
