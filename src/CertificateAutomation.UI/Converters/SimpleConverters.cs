@@ -92,3 +92,13 @@ public class PositiveCountToVisibilityConverter : IValueConverter
         => value is int count && count > 0 ? Visibility.Visible : Visibility.Collapsed;
     public object ConvertBack(object? value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
 }
+
+/// <summary>نام فایل بدون پسوند (برای نمایش نام قالب‌ها؛ «حکم مأموریت.docx» → «حکم مأموریت»).</summary>
+public class FileTitleConverter : System.Windows.Data.IValueConverter
+{
+    public static readonly FileTitleConverter Instance = new();
+    public object? Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+        => value is string s ? System.IO.Path.GetFileNameWithoutExtension(s) : value;
+    public object? ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+        => throw new NotSupportedException();
+}

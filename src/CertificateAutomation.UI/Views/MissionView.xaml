@@ -70,7 +70,11 @@
                                              Text="{Binding Copies, UpdateSourceTrigger=PropertyChanged}" />
                                     <TextBlock Text="قالب:" Style="{StaticResource TextSubtitle}" Margin="14,0,8,0" VerticalAlignment="Center" />
                                     <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
-                                              MinWidth="170" FontFamily="{DynamicResource AppFont}" Padding="8,6" FontSize="13" />
+                                              MinWidth="170" FontFamily="{DynamicResource AppFont}" Padding="8,6" FontSize="13">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding Converter={x:Static conv:FileTitleConverter.Instance}}" /></DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
                                             Visibility="{Binding LastIssued, Converter={StaticResource NullVis}}">
@@ -133,7 +137,7 @@
                                         <DataGrid ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}"
                                                   AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                                                   SelectionMode="Single" GridLinesVisibility="Horizontal" Background="Transparent"
-                                                  BorderThickness="0" RowHeight="30" FontSize="12" Height="190"
+                                                  BorderThickness="0" RowHeight="30" FontSize="12" Height="150"
                                                   HorizontalGridLinesBrush="{DynamicResource BorderBrushSoft}">
                                             <DataGrid.Columns>
                                                 <DataGridTextColumn Header="نام و نام خانوادگی" Width="*" Binding="{Binding FullName}" />
@@ -496,7 +500,11 @@
                                     <TextBlock Text="{Binding TemplatesFolderPath}" Style="{StaticResource TextCaption}" FlowDirection="LeftToRight"
                                                TextAlignment="Right" Margin="0,6,0,8" TextWrapping="Wrap" />
                                     <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
-                                              FontFamily="{DynamicResource AppFont}" Padding="8,6" FontSize="13" Margin="0,0,0,8" />
+                                              FontFamily="{DynamicResource AppFont}" Padding="8,6" FontSize="13" Margin="0,0,0,8">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding Converter={x:Static conv:FileTitleConverter.Instance}}" /></DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                     <WrapPanel>
                                         <Button Content="ویرایش قالب در Word" Style="{StaticResource GhostButton}" Command="{Binding EditTemplateCommand}" Margin="0,0,8,8" />
                                         <Button Content="افزودن فایل Word خودتان…" Style="{StaticResource GhostButton}" Command="{Binding ImportTemplateCommand}" Margin="0,0,8,8" />
